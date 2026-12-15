@@ -52,7 +52,8 @@ class _AnnualResultPageState extends State<AnnualResultPage> {
       if(!mounted)return;
       setState((){
         terms=ts;classes=cs;classId=cs.isEmpty?null:cs.first['id'] as int;sectionId=0;
-        year=years.where((y)=>y['id']==id).map((y)=>y['academic_year'].toString()).firstOrNull??'';
+        year='';
+        for(final y in years){if(y['id']==id){year=y['academic_year'].toString();break;}}
       });
       await loadClass();
     }catch(e){if(mounted)setState(()=>error=e.toString());}
