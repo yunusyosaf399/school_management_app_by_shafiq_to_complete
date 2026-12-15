@@ -1213,6 +1213,7 @@ class _TeacherFormDialogState
                   ),
                   DropdownButtonFormField<
                       String>(
+              isExpanded: true,
                     initialValue:
                         gender.isEmpty
                             ? null
@@ -1514,6 +1515,7 @@ class _TeacherFormDialogState
 
                 DropdownButtonFormField<
                     String>(
+              isExpanded: true,
                   initialValue: status,
                   decoration:
                       const InputDecoration(
@@ -1633,6 +1635,7 @@ class _TeacherFormDialogState
                     formRow(
                       DropdownButtonFormField<
                           int>(
+              isExpanded: true,
                         initialValue:
                             selectedClassId,
                         decoration:
@@ -1688,6 +1691,7 @@ class _TeacherFormDialogState
                             )
                           : DropdownButtonFormField<
                               int>(
+              isExpanded: true,
                               initialValue:
                                   selectedSectionId,
                               decoration:
@@ -1879,14 +1883,7 @@ class _TeacherFormTitle extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight:
-                FontWeight.bold,
-          ),
-        ),
+        Expanded(child: Text(title, style: const TextStyle(fontSize: 17,fontWeight: FontWeight.bold))),
       ],
     );
   }
