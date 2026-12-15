@@ -3,6 +3,7 @@ import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_service.dart';
 
+import 'annual_result_page.dart';
 import 'exam_award_list_page.dart';
 import 'exam_marks_page.dart';
 import 'exam_result_page.dart';
@@ -320,6 +321,7 @@ class _ExamPageState
               child:
                   DropdownButtonFormField<
                       int>(
+              isExpanded: true,
                 key:
                     ValueKey(
                   'exam-academic-year-$selectedAcademicYearId',
@@ -530,14 +532,7 @@ class _ExamPageState
         );
 
       case 5:
-        return const _ComingSoonPage(
-          title:
-              'Annual Result',
-          description:
-              'Combine the 1st, 2nd and 3rd term results using the configured annual weights.',
-          icon:
-              Icons.workspace_premium_outlined,
-        );
+        return AnnualResultPage(academicYearId: selectedAcademicYearId);
 
       default:
         return _buildExamSetup();
@@ -1308,6 +1303,7 @@ class _ExamPageState
 
                     DropdownButtonFormField<
                         String>(
+              isExpanded: true,
                       initialValue:
                           status,
                       decoration:
