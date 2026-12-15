@@ -1290,9 +1290,10 @@ class _FeesPageState extends State<FeesPage> {
         children: [
           // CLASS
           SizedBox(
-            width: 210,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-class-$selectedClassId',
               ),
@@ -1327,9 +1328,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // SECTION
           SizedBox(
-            width: 190,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-section-'
                 '$selectedClassId-'
@@ -1377,9 +1379,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // MONTH
           SizedBox(
-            width: 170,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-month-$selectedMonth',
               ),
@@ -1418,9 +1421,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // YEAR
           SizedBox(
-            width: 140,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 160,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-year-$selectedYear',
               ),
@@ -1448,7 +1452,7 @@ class _FeesPageState extends State<FeesPage> {
 
           // SEARCH
           SizedBox(
-            width: 250,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child: TextField(
               controller:
                   searchController,
@@ -3618,6 +3622,7 @@ class _PaymentDialogState
                     child:
                         DropdownButtonFormField<
                             String>(
+              isExpanded: true,
                       initialValue:
                           paymentMethod,
                       decoration:
