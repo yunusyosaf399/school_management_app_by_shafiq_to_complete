@@ -21,7 +21,7 @@ Future<void> main() async {
   } catch (_) {
     runApp(const MaterialApp(home: Scaffold(body: Center(
       child: Padding(padding: EdgeInsets.all(24), child: Text('Startup failed. Check your connection and restart the app. Your local records have not been deleted.')),
-    )))));
+    ))));
   }
 }
 
