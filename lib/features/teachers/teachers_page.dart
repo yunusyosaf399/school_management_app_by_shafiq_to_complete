@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 
@@ -380,41 +381,13 @@ class _TeachersPageState extends State<TeachersPage> {
               28,
               18,
             ),
-            child: Row(
-              children: [
-                const Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Teachers',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight:
-                            FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Manage teacher records, salary and class assignments',
-                      style: TextStyle(
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: addTeacher,
-                  icon: const Icon(
-                    Icons.person_add_rounded,
-                  ),
-                  label: const Text(
-                    'Add Teacher',
-                  ),
-                ),
-              ],
-            ),
+            child: AdaptiveRow(children: [
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Teachers', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4), Text('Manage teacher records, salary and class assignments', style: TextStyle(color: Colors.grey)),
+                ])),
+                FilledButton.icon(onPressed: addTeacher, icon: const Icon(Icons.person_add_rounded), label: const Text('Add Teacher')),
+              ]),
           ),
 
           Expanded(
@@ -495,12 +468,19 @@ class _TeachersPageState extends State<TeachersPage> {
                             )
                           : teachers.isEmpty
                               ? const _EmptyTeachers()
-                              : SingleChildScrollView(
-                                  child:
-                                      SingleChildScrollView(
-                                    scrollDirection:
-                                        Axis.horizontal,
-                                    child: DataTable(
+                              : MediaQuery.sizeOf(context).width < 700 ? ListView.builder(
+    itemCount: teachers.length, itemBuilder: (context,index) {
+      final teacher = teachers[index];
+      return Card(margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${teacher['first_name']} ${teacher['last_name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text('Employee: ${teacher['employee_no']} • ${teacher['main_subject'] ?? ''}'),
+        Text('Salary: ${teacher['monthly_salary'] ?? 0} PKR'),
+        Wrap(children: [
+          TextButton.icon(onPressed: () => editTeacher(teacher), icon: const Icon(Icons.edit), label: const Text('Edit')),
+          TextButton.icon(onPressed: () => deleteTeacher(teacher), icon: const Icon(Icons.delete_outline), label: const Text('Delete')),
+        ]),
+      ])));
+    }) : SingleChildScrollView(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(
                                       headingRowHeight:
                                           54,
                                       dataRowMinHeight:
@@ -1181,28 +1161,15 @@ class _TeacherFormDialogState
     );
   }
 
-  Widget formRow(
-    Widget left,
-    Widget right,
-  ) {
-    return Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: left,
-        ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: right,
-        ),
-      ],
-    );
-  }
+  Widget formRow(Widget left, Widget right) => AdaptiveRow(
+    breakpoint: 560, crossAxisAlignment: CrossAxisAlignment.start,
+    children: [Expanded(child: left), const SizedBox(width: 14), Expanded(child: right)],
+  );
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
       title: Text(
         isEditing
             ? 'Edit Teacher'
