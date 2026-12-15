@@ -11,6 +11,7 @@ import '../settings/cloud_connection_page.dart';
 import '../students/students_page.dart';
 import '../subjects/subjects_page.dart';
 import '../teachers/teachers_page.dart';
+import '../transport/transport_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
@@ -191,11 +192,7 @@ class _DashboardPageState
         return const FeesPage();
 
       case 7:
-        return const _ComingSoonPage(
-          title: 'Transport',
-          icon:
-              Icons.directions_bus_outlined,
-        );
+        return const TransportPage();
 
       case 8:
         return const ExamPage();
@@ -235,16 +232,12 @@ class _DashboardPageState
           const Color(
         0xFFF5F7FB,
       ),
-      body: Row(
-        children: [
-          buildSidebar(),
-
-          Expanded(
-            child:
-                buildSelectedPage(),
-          ),
-        ],
-      ),
+      appBar: MediaQuery.sizeOf(context).width < 700 ? AppBar(title: Text(menuItems[selectedIndex].title)) : null,
+      drawer: MediaQuery.sizeOf(context).width < 700 ? Drawer(child: SafeArea(child: buildSidebar())) : null,
+      body: Row(children: [
+        if (MediaQuery.sizeOf(context).width >= 700) buildSidebar(),
+        Expanded(child: buildSelectedPage()),
+      ]),
     );
   }
 
@@ -367,9 +360,8 @@ class _DashboardPageState
                         10,
                       ),
                       onTap: () {
-                        selectMenu(
-                          index,
-                        );
+                        selectMenu(index);
+                        if (MediaQuery.sizeOf(context).width < 700) Navigator.of(context).pop();
                       },
                       child: Padding(
                         padding:
