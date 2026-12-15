@@ -2,6 +2,9 @@ import 'package:uuid/uuid.dart';
 
 import '../database/app_database.dart';
 import 'fee_service.dart';
+import 'exam_service.dart';
+import 'exam_schedule_service.dart';
+import 'exam_marks_service.dart';
 import 'transport_fee_service.dart';
 
 /// Explicitly opt-in, local-only sample data. No records are queued for upload.
@@ -18,7 +21,10 @@ class DemoDataService {
     final schoolId = school['id'] as int;
     final db = await app.database;
     await FeeService.instance.initialize();
-    await (await TransportFeeService.open()).initialize();
+    await TransportFeeService.open();
+    await ExamService.instance.initialize();
+    await ExamScheduleService.instance.initialize();
+    await ExamMarksService.instance.initialize();
 
     final now = DateTime.now();
     final stamp = now.toUtc().toIso8601String();
@@ -30,7 +36,7 @@ class DemoDataService {
     await db.transaction((tx) async {
       final marked = await tx.query('app_settings', where: 'setting_key=?', whereArgs: ['demo_seed_v1']);
       if (marked.isNotEmpty) throw StateError('Sample data is already installed.');
-      for (final table in ['students','teachers','school_classes','subjects','student_attendance','student_fee_charges','transport_charges']) {
+      for (final table in ['students','teachers','school_classes','subjects','student_attendance','student_fee_charges','transport_charges','exam_schedules','exam_marks']) {
         final rows = await tx.rawQuery('SELECT COUNT(*) AS n FROM $table WHERE school_id=?', [schoolId]);
         if ((rows.single['n'] as num) > 0) throw StateError('Demo data requires an empty school. Existing records are preserved.');
       }
@@ -39,6 +45,7 @@ class DemoDataService {
       final sectionIds = <int>[];
       final subjectIds = <int>[];
       final teacherIds = <int>[];
+      final studentIds = <int>[];
       const subjects = ['English', 'Mathematics', 'Science', 'Urdu'];
       for (var c = 0; c < 3; c++) {
         final classId = await tx.insert('school_classes', {...synced(), 'school_id': schoolId, 'class_name': 'Grade ${c+3}', 'sort_order': c+3});
@@ -77,6 +84,7 @@ class DemoDataService {
           'student_name': name, 'father_first_name': 'Demo Parent', 'father_name': 'Demo Parent ${i+1}',
           'class_name': 'Grade ${c+3}', 'section': 'A', 'status': 'active',
           'admission_date': date(DateTime(now.year, now.month-5, 1))});
+        studentIds.add(studentId);
         final usesTransport = i % 2 == 0;
         final transport = 120000 + c*20000;
         final route = 'Demo Route ${c+1}';
@@ -110,6 +118,41 @@ class DemoDataService {
               'class_id':classIds[c],'section_id':sectionIds[c],'attendance_date':date(d),
               'status':code==0?'absent':code==1?'late':code==2?'leave':'present','marked_at':d.toIso8601String(),
               'remarks':'Synthetic demo attendance'});
+          }
+        }
+      }
+      final years = await tx.query('academic_years',where:'school_id=? AND is_active=1',whereArgs:[schoolId],limit:1);
+      if(years.isEmpty) throw StateError('Set an active academic year first.');
+      final yearId=years.first['id'] as int;
+      for(var term=1;term<=3;term++){
+        final start=term==1?DateTime(now.year,now.month-5,1):term==2?DateTime(now.year,now.month-2,1):null;
+        final end=term==1?DateTime(now.year,now.month-2,0):term==2?DateTime(now.year,now.month+1,0):null;
+        final existing=await tx.query('exam_terms',where:'school_id=? AND academic_year_id=? AND term_no=?',whereArgs:[schoolId,yearId,term],limit:1);
+        int termId;
+        if(existing.isEmpty){
+          termId=await tx.insert('exam_terms',{...synced(),'school_id':schoolId,'academic_year_id':yearId,
+            'term_no':term,'term_name':['1st Term','2nd Term','3rd Term'][term-1],'annual_weight':term==3?33.34:33.33,
+            'start_date':start==null?null:date(start),'end_date':end==null?null:date(end),'status':term==1?'completed':term==2?'active':'draft'});
+        }else{
+          termId=existing.first['id'] as int;
+          if(start!=null&&end!=null)await tx.update('exam_terms',{'start_date':date(start),'end_date':date(end),'updated_at':stamp},where:'id=?',whereArgs:[termId]);
+        }
+        if(term==3)continue;
+        final examMonth=DateTime(now.year,now.month-(term==1?3:1),1);
+        for(var ci=0;ci<classIds.length;ci++){
+          for(var si=0;si<subjectIds.length;si++){
+            final examDay=DateTime(examMonth.year,examMonth.month,10+si);
+            final schedule=await tx.insert('exam_schedules',{...synced(),'school_id':schoolId,'term_id':termId,
+              'class_id':classIds[ci],'section_id':sectionIds[ci],'subject_id':subjectIds[si],
+              'exam_date':date(examDay),'start_time':'09:00','end_time':'10:00','total_marks':100.0,'pass_marks':40.0,
+              'room':'Demo Room ${ci+1}','instructions':'Synthetic examination'});
+            for(var i=ci*10;i<(ci+1)*10;i++){
+              final marks=32+((i*13+si*11+term*7)%69);
+              await tx.insert('exam_marks',{...synced(),'school_id':schoolId,'term_id':termId,
+                'class_id':classIds[ci],'subject_id':subjectIds[si],'student_id':studentIds[i],
+                'exam_schedule_id':schedule,'student_status':'present','obtained_marks':marks.toDouble(),
+                'submission_status':'submitted','submitted_at':stamp,'remarks':'Synthetic marks'});
+            }
           }
         }
       }
