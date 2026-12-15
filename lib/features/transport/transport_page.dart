@@ -194,7 +194,7 @@ class _TransportPageState extends State<TransportPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text('Payments: ${name(row)}'),
-          content: SizedBox(width: 420, child: payments.isEmpty
+          content: SizedBox(width: 420, height: payments.isEmpty ? 80 : 300, child: payments.isEmpty
             ? const Text('No payments recorded.')
             : ListView(shrinkWrap: true, children: [
               for (final p in payments) ListTile(
@@ -248,7 +248,7 @@ class _TransportPageState extends State<TransportPage> {
                 ]))),
               ],
               const SizedBox(height: 8),
-              TextField(key: ValueKey(assignments), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search name, admission or route'), onChanged: (v) => setState(() => search = v)),
+              TextFormField(key: ValueKey(assignments), initialValue: search, decoration: const InputDecoration(prefixIcon: Icon(Icons.search), labelText: 'Search name, admission or route'), onChanged: (v) => setState(() => search = v)),
               const SizedBox(height: 8),
               if (visible.isEmpty) Text(assignments ? 'No matching active students. Add students first.' : 'No charges found. Assign students and generate current-month charges.'),
               for (final row in visible) Card(child: Padding(
@@ -261,7 +261,7 @@ class _TransportPageState extends State<TransportPage> {
                     TextButton(onPressed: () => edit(row), child: const Text('Edit assignment')),
                   ] else ...[
                     Text('Due ${money(number(row['amount_paisa']))} · Paid ${money(number(row['paid_paisa']))}'),
-                    Text('Balance: ${money(number(row['amount_paisa']) - number(row['paid_paisa']))}'),
+                    Text('Balance: ${money(number(row['amount_paisa']) - number(row['paid_paisa']))} · ${number(row['paid_paisa']) >= number(row['amount_paisa']) ? 'Paid' : number(row['paid_paisa']) > 0 ? 'Partial' : 'Unpaid'}'),
                     Wrap(spacing: 8, children: [
                       FilledButton(onPressed: number(row['paid_paisa']) >= number(row['amount_paisa']) ? null : () => collect(row), child: const Text('Collect')),
                       TextButton(onPressed: () => history(row), child: const Text('History / receipt')),
