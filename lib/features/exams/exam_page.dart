@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_service.dart';
 
@@ -276,8 +277,7 @@ class _ExamPageState
           ),
         ),
       ),
-      child:
-          Row(
+      child: AdaptiveRow(
         children: [
           const Expanded(
             child:
@@ -829,7 +829,7 @@ class _ExamPageState
       child:
           Column(
         children: [
-          Row(
+          AdaptiveRow(
             children: [
               Container(
                 width:
@@ -869,7 +869,7 @@ class _ExamPageState
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    AdaptiveRow(
                       children: [
                         Text(
                           termName,
@@ -1002,7 +1002,7 @@ class _ExamPageState
                 16,
           ),
 
-          Row(
+          AdaptiveRow(
             children: [
               OutlinedButton.icon(
                 onPressed:
