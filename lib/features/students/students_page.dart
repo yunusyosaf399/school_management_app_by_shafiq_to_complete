@@ -1381,6 +1381,7 @@ class _StudentFormDialogState
                 else
                   formRow(
                     DropdownButtonFormField<int>(
+              isExpanded: true,
                       initialValue:
                           selectedClassId,
                       decoration:
@@ -1450,6 +1451,7 @@ class _StudentFormDialogState
                           )
                         : DropdownButtonFormField<
                             String>(
+              isExpanded: true,
                             initialValue:
                                 sectionOptions.contains(
                               selectedSection,
@@ -1512,6 +1514,7 @@ class _StudentFormDialogState
                   ),
                   DropdownButtonFormField<
                       String>(
+              isExpanded: true,
                     initialValue:
                         gender.isEmpty
                             ? null
@@ -1690,6 +1693,7 @@ class _StudentFormDialogState
                   ),
                   DropdownButtonFormField<
                       String>(
+              isExpanded: true,
                     initialValue: status,
                     decoration:
                         const InputDecoration(
@@ -1831,13 +1835,7 @@ class _FormSectionTitle extends StatelessWidget {
           color: const Color(0xFF4F46E5),
         ),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        Expanded(child: Text(title, style: const TextStyle(fontSize: 17,fontWeight: FontWeight.bold))),
       ],
     );
   }
