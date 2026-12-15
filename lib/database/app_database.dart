@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:sqflite/sqflite.dart' as mobile;
 
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
@@ -51,7 +53,9 @@ class AppDatabase {
   // =====================================================
 
   Future<Database> _openDatabase() async {
-    sqfliteFfiInit();
+    final isMobile = Platform.isAndroid || Platform.isIOS;
+    if (!isMobile) sqfliteFfiInit();
+    final factory = isMobile ? mobile.databaseFactory : databaseFactoryFfi;
 
     final directory =
         await getApplicationSupportDirectory();
@@ -61,7 +65,7 @@ class AppDatabase {
       'school_management.db',
     );
 
-    return databaseFactoryFfi.openDatabase(
+    return factory.openDatabase(
       databasePath,
       options: OpenDatabaseOptions(
         version: 9,
@@ -1358,6 +1362,7 @@ class AppDatabase {
   }
 
   Future<void> createInitialSchool({
+    String? existingSchoolSyncId,
     required String schoolName,
     required String academicYear,
     required String address,
@@ -1375,8 +1380,9 @@ class AppDatabase {
             DateTime.now()
                 .toIso8601String();
 
-        final schoolSyncId =
-            _uuid.v4();
+        final existing = await txn.query('schools', where: 'deleted_at IS NULL', limit: 1);
+        if (existing.isNotEmpty) throw StateError('A school is already configured on this device.');
+        final schoolSyncId = existingSchoolSyncId ?? _uuid.v4();
 
         final schoolId =
             await txn.insert(
