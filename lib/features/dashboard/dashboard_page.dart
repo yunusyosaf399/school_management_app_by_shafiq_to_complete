@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
+import '../reports/reports_page.dart';
+import '../settings/settings_page.dart';
 
 import '../../database/app_database.dart';
 import '../../services/auto_sync_service.dart';
@@ -198,21 +201,13 @@ class _DashboardPageState
         return const ExamPage();
 
       case 9:
-        return const _ComingSoonPage(
-          title: 'Reports',
-          icon:
-              Icons.bar_chart_outlined,
-        );
+        return const ReportsPage();
 
       case 10:
         return const CloudConnectionPage();
 
       case 11:
-        return const _ComingSoonPage(
-          title: 'Settings',
-          icon:
-              Icons.settings_outlined,
-        );
+        return const SettingsPage();
 
       default:
         return buildDashboard();
@@ -618,7 +613,7 @@ class _DashboardPageState
             // HEADER
             // =============================================
 
-            Row(
+            AdaptiveRow(breakpoint: 700,
               children: [
                 const Expanded(
                   child: Column(
@@ -1050,7 +1045,7 @@ class _DashboardPageState
                   ),
                 ),
               ),
-              child: Row(
+              child: AdaptiveRow(
                 children: [
                   CircleAvatar(
                     radius: 25,
