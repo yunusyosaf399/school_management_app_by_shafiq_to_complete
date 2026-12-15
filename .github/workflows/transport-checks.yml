@@ -1,4 +1,4 @@
-name: Transport ledger checks
+name: School app validation and APK
 on:
   push:
     branches: [transport-fees]
@@ -7,13 +7,33 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: school-app-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      - run: flutter --version
       - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test test/transport_fee_service_test.dart
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: school-management-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: resolved-pubspec-lock
+          path: pubspec.lock
+          if-no-files-found: error
