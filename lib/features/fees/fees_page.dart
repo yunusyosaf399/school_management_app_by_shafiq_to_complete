@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 import '../../services/fee_receipt_pdf_service.dart';
@@ -1089,6 +1090,32 @@ class _FeesPageState extends State<FeesPage> {
   Widget build(
     BuildContext context,
   ) {
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(),
+        const SizedBox(height: 12),
+        if (loading) const Center(child: CircularProgressIndicator())
+        else if (classes.isEmpty) _buildNoClasses()
+        else ...[
+          _buildFilters(), const SizedBox(height: 12), _buildSummary(),
+          const SizedBox(height: 12),
+          Text('${_monthName(selectedMonth)} $selectedYear Fee Records', style: const TextStyle(fontSize: 18,fontWeight: FontWeight.bold)),
+          if (loadingRecords) const Center(child: CircularProgressIndicator())
+          else if (feeRecords.isEmpty) _buildNoFeeRecords()
+          else for (final record in feeRecords) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_studentName(record), style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Status: ${record['fee_status'] ?? 'Unpaid'}'),
+            Text('Due: ${_formatAmount(_toDouble(record['total_fee']))} • Paid: ${_formatAmount(_toDouble(record['amount_paid']))}'),
+            Text('Outstanding: ${_formatAmount(_toDouble(record['balance']))}'),
+            Wrap(spacing: 4, children: [
+              TextButton(onPressed: () => _editCharge(record), child: const Text('Edit charges')),
+              FilledButton(onPressed: _toDouble(record['balance']) > 0.005 ? () => _recordPayment(record) : null, child: const Text('Receive')),
+              TextButton(onPressed: () => _showPaymentHistory(record), child: const Text('History')),
+            ]),
+          ]))),
+        ],
+      ]);
+    }
     return Container(
       color: const Color(
         0xFFF5F7FB,
@@ -1125,7 +1152,7 @@ class _FeesPageState extends State<FeesPage> {
         28,
         18,
       ),
-      child: Row(
+      child: AdaptiveRow(breakpoint: 950,
         children: [
           const Expanded(
             child: Column(
@@ -1171,9 +1198,7 @@ class _FeesPageState extends State<FeesPage> {
           ),
           FilledButton.icon(
             onPressed:
-                generatingFees
-                    ? null
-                    : _generateMonthlyFees,
+                generatingFees || selectedClassId == null ? null : _generateMonthlyFees,
             icon: generatingFees
                 ? const SizedBox(
                     width: 17,
@@ -1265,9 +1290,10 @@ class _FeesPageState extends State<FeesPage> {
         children: [
           // CLASS
           SizedBox(
-            width: 210,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-class-$selectedClassId',
               ),
@@ -1302,9 +1328,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // SECTION
           SizedBox(
-            width: 190,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-section-'
                 '$selectedClassId-'
@@ -1352,9 +1379,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // MONTH
           SizedBox(
-            width: 170,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-month-$selectedMonth',
               ),
@@ -1393,9 +1421,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // YEAR
           SizedBox(
-            width: 140,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 160,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-year-$selectedYear',
               ),
@@ -1423,7 +1452,7 @@ class _FeesPageState extends State<FeesPage> {
 
           // SEARCH
           SizedBox(
-            width: 250,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child: TextField(
               controller:
                   searchController,
@@ -3593,6 +3622,7 @@ class _PaymentDialogState
                     child:
                         DropdownButtonFormField<
                             String>(
+              isExpanded: true,
                       initialValue:
                           paymentMethod,
                       decoration:

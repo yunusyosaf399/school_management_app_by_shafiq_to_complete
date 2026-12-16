@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 
@@ -412,40 +413,13 @@ class _StudentsPageState extends State<StudentsPage> {
               28,
               18,
             ),
-            child: Row(
-              children: [
-                const Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Students',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Manage admissions, academic records and parent contacts',
-                      style: TextStyle(
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: addStudent,
-                  icon: const Icon(
-                    Icons.person_add_alt_1_rounded,
-                  ),
-                  label: const Text(
-                    'Add Student',
-                  ),
-                ),
-              ],
-            ),
+            child: AdaptiveRow(children: [
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Students', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4), Text('Manage admissions, academic records and parent contacts', style: TextStyle(color: Colors.grey)),
+                ])),
+                FilledButton.icon(onPressed: addStudent, icon: const Icon(Icons.person_add_alt_1_rounded), label: const Text('Add Student')),
+              ]),
           ),
 
           Expanded(
@@ -523,12 +497,19 @@ class _StudentsPageState extends State<StudentsPage> {
                             )
                           : students.isEmpty
                               ? const _EmptyStudents()
-                              : SingleChildScrollView(
-                                  child:
-                                      SingleChildScrollView(
-                                    scrollDirection:
-                                        Axis.horizontal,
-                                    child: DataTable(
+                              : MediaQuery.sizeOf(context).width < 700 ? ListView.builder(
+    itemCount: students.length, itemBuilder: (context,index) {
+      final student = students[index];
+      return Card(margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 5), child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(studentDisplayName(student), style: const TextStyle(fontWeight: FontWeight.bold)),
+        Text('Admission: ${student['admission_no']} • ${student['class_name']} ${student['section'] ?? ''}'),
+        Text('Father: ${fatherDisplayName(student)}'),
+        Wrap(children: [
+          TextButton.icon(onPressed: () => editStudent(student), icon: const Icon(Icons.edit), label: const Text('Edit')),
+          TextButton.icon(onPressed: () => deleteStudent(student['id'] as int, studentDisplayName(student)), icon: const Icon(Icons.delete_outline), label: const Text('Delete')),
+        ]),
+      ])));
+    }) : SingleChildScrollView(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: DataTable(
                                       headingRowHeight: 54,
                                       dataRowMinHeight: 58,
                                       dataRowMaxHeight: 66,
@@ -1244,24 +1225,15 @@ class _StudentFormDialogState
     );
   }
 
-  Widget formRow(
-    Widget left,
-    Widget right,
-  ) {
-    return Row(
-      crossAxisAlignment:
-          CrossAxisAlignment.start,
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: 14),
-        Expanded(child: right),
-      ],
-    );
-  }
+  Widget formRow(Widget left, Widget right) => AdaptiveRow(
+    breakpoint: 560, crossAxisAlignment: CrossAxisAlignment.start,
+    children: [Expanded(child: left), const SizedBox(width: 14), Expanded(child: right)],
+  );
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
       title: Text(
         isEditing
             ? 'Edit Student'
@@ -1409,6 +1381,7 @@ class _StudentFormDialogState
                 else
                   formRow(
                     DropdownButtonFormField<int>(
+              isExpanded: true,
                       initialValue:
                           selectedClassId,
                       decoration:
@@ -1478,6 +1451,7 @@ class _StudentFormDialogState
                           )
                         : DropdownButtonFormField<
                             String>(
+              isExpanded: true,
                             initialValue:
                                 sectionOptions.contains(
                               selectedSection,
@@ -1540,6 +1514,7 @@ class _StudentFormDialogState
                   ),
                   DropdownButtonFormField<
                       String>(
+              isExpanded: true,
                     initialValue:
                         gender.isEmpty
                             ? null
@@ -1718,6 +1693,7 @@ class _StudentFormDialogState
                   ),
                   DropdownButtonFormField<
                       String>(
+              isExpanded: true,
                     initialValue: status,
                     decoration:
                         const InputDecoration(
@@ -1859,13 +1835,7 @@ class _FormSectionTitle extends StatelessWidget {
           color: const Color(0xFF4F46E5),
         ),
         const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        Expanded(child: Text(title, style: const TextStyle(fontSize: 17,fontWeight: FontWeight.bold))),
       ],
     );
   }

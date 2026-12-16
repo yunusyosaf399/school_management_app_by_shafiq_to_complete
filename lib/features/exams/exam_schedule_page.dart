@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_schedule_pdf_service.dart';
 import '../../services/exam_schedule_service.dart';
@@ -852,6 +853,7 @@ class _ExamSchedulePageState
       );
     }
 
+    if (MediaQuery.sizeOf(context).width < 900) return _buildContent();
     return Container(
       color:
           const Color(
@@ -902,7 +904,7 @@ class _ExamSchedulePageState
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(breakpoint: 950,
         children: [
           const Expanded(
             child:
@@ -1031,6 +1033,7 @@ class _ExamSchedulePageState
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
+          if (MediaQuery.sizeOf(context).width < 900) _buildHeader(),
           _buildFilters(),
 
           const SizedBox(
@@ -1083,7 +1086,7 @@ class _ExamSchedulePageState
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(breakpoint: 950,
         children: [
           SizedBox(
             width:
@@ -1288,7 +1291,7 @@ class _ExamSchedulePageState
             .toSet()
             .length;
 
-    return Row(
+    return AdaptiveRow(breakpoint: 950,
       children: [
         Expanded(
           child:
@@ -2321,7 +2324,7 @@ class _ScheduleEditDialogState
               mainAxisSize:
                   MainAxisSize.min,
               children: [
-                Row(
+                AdaptiveRow(
                   children: [
                     Expanded(
                       child:
@@ -2400,7 +2403,7 @@ class _ScheduleEditDialogState
                       14,
                 ),
 
-                Row(
+                AdaptiveRow(
                   children: [
                     Expanded(
                       child:
@@ -2777,7 +2780,7 @@ class _ClassDefaultsDialogState
                   18,
             ),
 
-            Row(
+            AdaptiveRow(
               children: [
                 Expanded(
                   child:
@@ -2831,7 +2834,7 @@ class _ClassDefaultsDialogState
                   14,
             ),
 
-            Row(
+            AdaptiveRow(
               children: [
                 Expanded(
                   child:
@@ -3059,7 +3062,7 @@ class _SummaryCard
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(
         children: [
           CircleAvatar(
             backgroundColor:

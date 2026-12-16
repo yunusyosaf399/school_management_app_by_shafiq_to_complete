@@ -63,7 +63,7 @@ class AutoSyncService {
     Future.delayed(
       const Duration(seconds: 3),
       () {
-        syncIfNeeded();
+        if (_started) syncIfNeeded();
       },
     );
 
@@ -85,7 +85,6 @@ class AutoSyncService {
 
     _timer = null;
     _started = false;
-    _running = false;
 
     status.value =
         CloudSyncState.signedOut;
@@ -132,7 +131,7 @@ class AutoSyncService {
   // =====================================================
 
   Future<void> syncIfNeeded() async {
-    if (_running) {
+    if (!_started || _running) {
       return;
     }
 
@@ -159,6 +158,15 @@ class AutoSyncService {
       }
 
       _running = true;
+      final schoolId = await AppDatabase.instance.getSchoolSyncId();
+      if (schoolId == null) return;
+      final owned = await client.from('schools').select('id')
+          .eq('id', schoolId).eq('owner_user_id', session.user.id)
+          .isFilter('deleted_at', null).maybeSingle();
+      if (owned == null || !_started || client.auth.currentUser?.id != session.user.id) {
+        status.value = CloudSyncState.unavailable;
+        return;
+      }
 
       status.value =
           CloudSyncState.syncing;
@@ -189,6 +197,7 @@ class AutoSyncService {
       // SUPABASE -> SQLITE
       // =================================================
 
+      if (!_started || client.auth.currentUser?.id != session.user.id) return;
       try {
         final pullResult =
             await PullSyncService.instance

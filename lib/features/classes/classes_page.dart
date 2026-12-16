@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 import '../../services/class_student_pdf_service.dart';
@@ -499,8 +500,7 @@ class _ClassesPageState extends State<ClassesPage> {
               28,
               18,
             ),
-            child:
-                Row(
+            child: AdaptiveRow(
               children: [
                 const Expanded(
                   child:
@@ -874,8 +874,7 @@ class _ClassCardState
           14,
         ),
       ),
-      child:
-          Row(
+      child: AdaptiveRow(breakpoint: 760,
         children: [
           const CircleAvatar(
             radius:

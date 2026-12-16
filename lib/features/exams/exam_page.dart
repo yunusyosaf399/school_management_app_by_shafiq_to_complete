@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_service.dart';
 
+import 'annual_result_page.dart';
 import 'exam_award_list_page.dart';
 import 'exam_marks_page.dart';
 import 'exam_result_page.dart';
@@ -276,8 +278,7 @@ class _ExamPageState
           ),
         ),
       ),
-      child:
-          Row(
+      child: AdaptiveRow(
         children: [
           const Expanded(
             child:
@@ -320,6 +321,7 @@ class _ExamPageState
               child:
                   DropdownButtonFormField<
                       int>(
+              isExpanded: true,
                 key:
                     ValueKey(
                   'exam-academic-year-$selectedAcademicYearId',
@@ -530,14 +532,7 @@ class _ExamPageState
         );
 
       case 5:
-        return const _ComingSoonPage(
-          title:
-              'Annual Result',
-          description:
-              'Combine the 1st, 2nd and 3rd term results using the configured annual weights.',
-          icon:
-              Icons.workspace_premium_outlined,
-        );
+        return AnnualResultPage(academicYearId: selectedAcademicYearId);
 
       default:
         return _buildExamSetup();
@@ -829,7 +824,7 @@ class _ExamPageState
       child:
           Column(
         children: [
-          Row(
+          AdaptiveRow(
             children: [
               Container(
                 width:
@@ -869,7 +864,7 @@ class _ExamPageState
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    AdaptiveRow(
                       children: [
                         Text(
                           termName,
@@ -1002,7 +997,7 @@ class _ExamPageState
                 16,
           ),
 
-          Row(
+          AdaptiveRow(
             children: [
               OutlinedButton.icon(
                 onPressed:
@@ -1308,6 +1303,7 @@ class _ExamPageState
 
                     DropdownButtonFormField<
                         String>(
+              isExpanded: true,
                       initialValue:
                           status,
                       decoration:

@@ -160,59 +160,15 @@ class CloudAuthService {
       );
     }
 
-    final createdAt =
-        localSchool['created_at']
-                ?.toString() ??
-            DateTime.now()
-                .toUtc()
-                .toIso8601String();
-
-    final updatedAt =
-        localSchool['updated_at']
-                ?.toString() ??
-            createdAt;
-
-    // ===================================================
-    // CREATE / UPDATE CLOUD SCHOOL
-    // ===================================================
-
-    await _client
-        .from('schools')
-        .upsert(
-      {
-        'id': schoolSyncId,
-
-        'school_name':
-            localSchool['school_name']
-                    ?.toString() ??
-                '',
-
-        'address': _nullIfEmpty(
-          localSchool['address'],
-        ),
-
-        'phone': _nullIfEmpty(
-          localSchool['phone'],
-        ),
-
-        'email': _nullIfEmpty(
-          localSchool['email'],
-        ),
-
-        'owner_user_id':
-            user.id,
-
-        'created_at':
-            createdAt,
-
-        'updated_at':
-            updatedAt,
-
-        'deleted_at':
-            localSchool['deleted_at'],
-      },
-      onConflict: 'id',
-    );
+    final school = await _client.from('schools')
+        .select('id,owner_user_id,deleted_at')
+        .eq('id', schoolSyncId)
+        .eq('owner_user_id', user.id)
+        .isFilter('deleted_at', null)
+        .maybeSingle();
+    if (school == null || currentUser?.id != user.id) {
+      throw StateError('The signed-in account does not own this school.');
+    }
 
     // ===================================================
     // ADD USER AS SCHOOL ADMIN MEMBER

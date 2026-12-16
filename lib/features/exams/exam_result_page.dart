@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_result_service.dart';
 import '../../services/exam_service.dart';
@@ -603,6 +604,13 @@ class _ExamResultPageState
       );
     }
 
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(), const SizedBox(height: 8), _buildFilters(), const SizedBox(height: 8),
+        if (summary != null) _buildSummaryCards(), const SizedBox(height: 8),
+        SizedBox(height: 520, child: loadingResults ? const Center(child: CircularProgressIndicator()) : results.isEmpty ? _buildEmptyState() : _buildResultsTable()),
+      ]);
+    }
     return Container(
       color:
           const Color(

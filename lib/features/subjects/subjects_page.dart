@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 
@@ -283,42 +284,13 @@ class _SubjectsPageState extends State<SubjectsPage> {
               28,
               18,
             ),
-            child: Row(
-              children: [
-                const Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Subjects',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Manage subjects and assign them to classes',
-                      style: TextStyle(
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const Spacer(),
-
-                FilledButton.icon(
-                  onPressed: addSubject,
-                  icon: const Icon(
-                    Icons.add_rounded,
-                  ),
-                  label: const Text(
-                    'Add Subject',
-                  ),
-                ),
-              ],
-            ),
+            child: AdaptiveRow(children: [
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Subjects', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4), Text('Manage subjects and assign them to classes', style: TextStyle(color: Colors.grey)),
+                ])),
+                FilledButton.icon(onPressed: addSubject, icon: const Icon(Icons.add_rounded), label: const Text('Add Subject')),
+              ]),
           ),
 
           // =================================================
@@ -493,7 +465,7 @@ class _SubjectCard extends StatelessWidget {
         borderRadius:
             BorderRadius.circular(14),
       ),
-      child: Row(
+      child: AdaptiveRow(breakpoint: 760,
         children: [
           const CircleAvatar(
             radius: 25,

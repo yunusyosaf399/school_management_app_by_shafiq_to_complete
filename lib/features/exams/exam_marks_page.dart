@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_marks_service.dart';
 import '../../services/exam_service.dart';
@@ -855,6 +856,13 @@ class _ExamMarksPageState
       );
     }
 
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(), const SizedBox(height: 8), _buildFilters(), const SizedBox(height: 8),
+        if (selectedSchedule != null) _buildExamSummary(), const SizedBox(height: 8),
+        SizedBox(height: 520, child: loadingStudents ? const Center(child: CircularProgressIndicator()) : studentRows.isEmpty ? _buildEmptyState() : _buildMarksTable()),
+      ]);
+    }
     return Container(
       color:
           const Color(
@@ -905,7 +913,7 @@ class _ExamMarksPageState
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(breakpoint: 950,
         children: [
           const Expanded(
             child:

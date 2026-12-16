@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_award_list_pdf_service.dart';
 import '../../services/exam_result_service.dart';
@@ -476,6 +477,13 @@ class _ExamAwardListPageState
       );
     }
 
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(), const SizedBox(height: 8), _buildFilters(), const SizedBox(height: 8),
+        if (results.isNotEmpty) _buildTopThree(), const SizedBox(height: 8),
+        SizedBox(height: 520, child: loadingResults ? const Center(child: CircularProgressIndicator()) : results.isEmpty ? _buildEmptyState() : _buildAwardTable()),
+      ]);
+    }
     return Container(
       color:
           const Color(
@@ -526,7 +534,7 @@ class _ExamAwardListPageState
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(breakpoint: 950,
         children: [
           const Expanded(
             child:
