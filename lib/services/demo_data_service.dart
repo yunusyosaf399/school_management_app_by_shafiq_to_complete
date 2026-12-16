@@ -37,18 +37,31 @@ class DemoDataService {
       final marked = await tx.query('app_settings', where: 'setting_key=?', whereArgs: ['demo_seed_v1']);
       if (marked.isNotEmpty) throw StateError('Sample data is already installed.');
       for (final table in ['students','teachers','school_classes','subjects','student_attendance','student_fee_charges','transport_charges','exam_schedules','exam_marks']) {
-        final rows = await tx.rawQuery('SELECT COUNT(*) AS n FROM $table WHERE school_id=?', [schoolId]);
-        if ((rows.single['n'] as num) > 0) throw StateError('Demo data requires an empty school. Existing records are preserved.');
+        // Deleted classes may remain as sync tombstones. Keep them intact.
+        final activeOnly = table == 'school_classes' ? ' AND deleted_at IS NULL' : '';
+        final rows = await tx.rawQuery('SELECT COUNT(*) AS n FROM $table WHERE school_id=?$activeOnly', [schoolId]);
+        final count = rows.single['n'] as num;
+        if (count > 0) throw StateError('Demo data blocked by $count existing record(s) in $table. Existing records are preserved.');
       }
 
       final classIds = <int>[];
+      final classNames = <String>[];
+      final usedClassNames = (await tx.query('school_classes', columns: ['class_name'], where: 'school_id=?', whereArgs: [schoolId])).map((r) => r['class_name'].toString().trim().toLowerCase()).toSet();
       final sectionIds = <int>[];
       final subjectIds = <int>[];
       final teacherIds = <int>[];
       final studentIds = <int>[];
       const subjects = ['English', 'Mathematics', 'Science', 'Urdu'];
       for (var c = 0; c < 3; c++) {
-        final classId = await tx.insert('school_classes', {...synced(), 'school_id': schoolId, 'class_name': 'Grade ${c+3}', 'sort_order': c+3});
+        final baseName = 'Grade ${c+3}';
+        var className = baseName;
+        var suffix = 1;
+        while (usedClassNames.contains(className.toLowerCase())) {
+          className = '$baseName (Demo ${suffix++})';
+        }
+        usedClassNames.add(className.toLowerCase());
+        classNames.add(className);
+        final classId = await tx.insert('school_classes', {...synced(), 'school_id': schoolId, 'class_name': className, 'sort_order': c+3});
         classIds.add(classId);
         sectionIds.add(await tx.insert('class_sections', {...synced(), 'class_id': classId, 'section_name': 'A'}));
         await tx.insert('fee_structures', {...timestamps(), 'school_id': schoolId, 'class_id': classId,
@@ -82,7 +95,7 @@ class DemoDataService {
           'admission_no': admission, 'roll_no': '${i%10+1}',
           'student_first_name': 'Demo Student', 'student_last_name': '${i+1}',
           'student_name': name, 'father_first_name': 'Demo Parent', 'father_name': 'Demo Parent ${i+1}',
-          'class_name': 'Grade ${c+3}', 'section': 'A', 'status': 'active',
+          'class_name': classNames[c], 'section': 'A', 'status': 'active',
           'admission_date': date(DateTime(now.year, now.month-5, 1))});
         studentIds.add(studentId);
         final usesTransport = i % 2 == 0;
@@ -97,7 +110,7 @@ class DemoDataService {
           final amount = 2500.0+c*500;
           final paidFraction = (i+m)%7 == 0 ? 0.0 : (i+m)%5 == 0 ? 0.5 : 1.0;
           final charge = await tx.insert('student_fee_charges', {...timestamps(), 'school_id':schoolId,
-            'student_id':studentId,'class_id':classIds[c],'class_name':'Grade ${c+3}','section_name':'A',
+            'student_id':studentId,'class_id':classIds[c],'class_name':classNames[c],'section_name':'A',
             'fee_month':key,'monthly_fee':amount,'notes':'Synthetic demo record'});
           if (paidFraction > 0) await tx.insert('fee_payments', {...timestamps(), 'school_id':schoolId,
             'charge_id':charge,'student_id':studentId,'receipt_no':'DEMO-F-${uuid.v4()}','amount':amount*paidFraction,
