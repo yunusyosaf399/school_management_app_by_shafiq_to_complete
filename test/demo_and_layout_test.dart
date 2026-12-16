@@ -26,6 +26,15 @@ void main() {
     PathProviderPlatform.instance=_TestPaths(directory.path);
     await AppDatabase.instance.createInitialSchool(schoolName:'Demo School',academicYear:'2026-2027',
       address:'',phone:'',email:'',adminName:'Test',username:'demo',password:'test-only');
+    final db = await AppDatabase.instance.database;
+    final schoolId = await AppDatabase.instance.getSchoolId();
+    final stamp = DateTime.now().toIso8601String();
+    final oldId = await db.insert('school_classes', {
+      'sync_id':'test-deleted-class', 'school_id':schoolId, 'class_name':'Grade 3',
+      'created_at':stamp, 'updated_at':stamp, 'sync_status':'synced',
+    });
+    await expectLater(DemoDataService.seed(), throwsStateError);
+    await db.update('school_classes', {'deleted_at':stamp}, where:'id=?', whereArgs:[oldId]);
     await DemoDataService.seed();
   });
   tearDownAll(() async {
@@ -38,7 +47,10 @@ void main() {
     Future<int> count(String table)async=>(await db.rawQuery('SELECT COUNT(*) AS n FROM $table')).single['n'] as int;
     expect(await count('students'),30);
     expect(await count('teachers'),4);
-    expect(await count('school_classes'),3);
+    expect(await count('school_classes'),4);
+    expect((await db.rawQuery('SELECT COUNT(*) AS n FROM school_classes WHERE deleted_at IS NULL')).single['n'],3);
+    expect((await db.rawQuery("SELECT COUNT(*) AS n FROM school_classes WHERE sync_id='test-deleted-class' AND deleted_at IS NOT NULL")).single['n'],1);
+    expect((await db.rawQuery('SELECT COUNT(*) AS n FROM students s LEFT JOIN school_classes c ON c.school_id=s.school_id AND c.class_name=s.class_name AND c.deleted_at IS NULL WHERE c.id IS NULL')).single['n'],0);
     expect(await count('student_fee_charges'),180);
     expect(await count('transport_charges'),90);
     expect(await count('exam_schedules'),24);
