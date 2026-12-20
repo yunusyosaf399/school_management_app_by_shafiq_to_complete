@@ -1,0 +1,64 @@
+name: Windows release
+
+on:
+  push:
+    branches: [main, transport-fees]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Test transport fees and desktop layouts
+        run: flutter test test/transport_fee_service_test.dart test/demo_and_layout_test.dart
+      - name: Build Windows x64 release
+        run: flutter build windows --release --target-platform=windows-x64
+      - name: Prepare and verify Windows package
+        shell: pwsh
+        run: |
+          $release = 'build/windows/x64/runner/Release'
+          $package = 'dist/windows-x64'
+          New-Item -ItemType Directory -Path $package -Force | Out-Null
+          Copy-Item -Path "$release/*" -Destination $package -Recurse
+
+          $vswhere = "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe"
+          $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $vs) { throw 'Visual Studio C++ tools were not found' }
+
+          $redist = Get-ChildItem "$vs/VC/Redist/MSVC" -Directory |
+            Where-Object { Test-Path "$($_.FullName)/x64/Microsoft.VC143.CRT" } |
+            Sort-Object { [version]$_.Name } -Descending |
+            Select-Object -First 1
+          if (-not $redist) { throw 'Visual C++ x64 runtime files were not found' }
+          Copy-Item "$($redist.FullName)/x64/Microsoft.VC143.CRT/*.dll" -Destination $package
+
+          $required = @(
+            'school_management.exe',
+            'flutter_windows.dll',
+            'data/app.so',
+            'data/icudtl.dat',
+            'data/flutter_assets/assets/images/logo.png',
+            'msvcp140.dll',
+            'vcruntime140.dll',
+            'vcruntime140_1.dll'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path "$package/$file" -PathType Leaf)) { throw "Missing $file" }
+          }
+          Get-ChildItem $package -Recurse -File | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: school-management-windows-x64
+          path: dist/windows-x64/
+          if-no-files-found: error
