@@ -7,8 +7,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-import '../database/app_database.dart';
 import 'exam_schedule_service.dart';
+import 'school_pdf_branding.dart';
 
 class ExamSchedulePdfService {
   ExamSchedulePdfService._();
@@ -170,12 +170,11 @@ class ExamSchedulePdfService {
     int? classId,
     String? className,
   }) async {
-    final school =
-        await _getSchool();
+    final schedule = ExamScheduleService.instance;
+    final branding = await SchoolPdfBranding.load();
 
     final schedules =
-        await ExamScheduleService.instance
-            .getSchedules(
+        await schedule.getSchedules(
       termId: termId,
       classId: classId,
     );
@@ -243,18 +242,8 @@ class ExamSchedulePdfService {
                     pw.MainAxisAlignment
                         .spaceBetween,
                 children: [
-                  pw.Text(
-                    school[
-                                'school_name']
-                            ?.toString() ??
-                        'School',
-                    style:
-                        pw.TextStyle(
-                      fontSize: 9,
-                      fontWeight:
-                          pw.FontWeight.bold,
-                    ),
-                  ),
+                  pw.Expanded(child: branding.header(compact: true)),
+                  pw.SizedBox(width: 12),
                   pw.Text(
                     '$termName Exam Schedule',
                     style:
@@ -312,7 +301,7 @@ class ExamSchedulePdfService {
 
           widgets.add(
             _buildSchoolHeader(
-              school: school,
+              branding: branding,
               academicYear:
                   academicYear,
               termName:
@@ -363,91 +352,14 @@ class ExamSchedulePdfService {
   // =====================================================
 
   pw.Widget _buildSchoolHeader({
-    required Map<String, Object?> school,
+    required SchoolPdfBranding branding,
     required String academicYear,
     required String termName,
     String? className,
   }) {
-    final schoolName =
-        school['school_name']
-                ?.toString()
-                .trim() ??
-            'School';
-
-    final address =
-        school['address']
-                ?.toString()
-                .trim() ??
-            '';
-
-    final phone =
-        school['phone']
-                ?.toString()
-                .trim() ??
-            '';
-
-    final email =
-        school['email']
-                ?.toString()
-                .trim() ??
-            '';
-
     return pw.Column(
-      crossAxisAlignment:
-          pw.CrossAxisAlignment.center,
       children: [
-        pw.Text(
-          schoolName,
-          textAlign:
-              pw.TextAlign.center,
-          style:
-              pw.TextStyle(
-            fontSize: 20,
-            fontWeight:
-                pw.FontWeight.bold,
-          ),
-        ),
-
-        if (address.isNotEmpty)
-          pw.Padding(
-            padding:
-                const pw.EdgeInsets.only(
-              top: 3,
-            ),
-            child:
-                pw.Text(
-              address,
-              style:
-                  const pw.TextStyle(
-                fontSize: 9,
-              ),
-            ),
-          ),
-
-        if (phone.isNotEmpty ||
-            email.isNotEmpty)
-          pw.Padding(
-            padding:
-                const pw.EdgeInsets.only(
-              top: 3,
-            ),
-            child:
-                pw.Text(
-              [
-                if (phone.isNotEmpty)
-                  'Phone: $phone',
-                if (email.isNotEmpty)
-                  'Email: $email',
-              ].join(
-                '    |    ',
-              ),
-              style:
-                  const pw.TextStyle(
-                fontSize: 9,
-              ),
-            ),
-          ),
-
+        branding.header(),
         pw.SizedBox(
           height: 12,
         ),
@@ -915,48 +827,6 @@ class ExamSchedulePdfService {
         ),
       ),
     );
-  }
-
-  // =====================================================
-  // SCHOOL
-  // =====================================================
-
-  Future<Map<String, Object?>>
-      _getSchool() async {
-    final db =
-        await AppDatabase.instance.database;
-
-    final schoolId =
-        await AppDatabase.instance
-            .getSchoolId();
-
-    if (schoolId == null) {
-      throw Exception(
-        'School has not been configured.',
-      );
-    }
-
-    final result =
-        await db.query(
-      'schools',
-      where: '''
-        id = ?
-        AND deleted_at IS NULL
-      ''',
-      whereArgs: [
-        schoolId,
-      ],
-      limit:
-          1,
-    );
-
-    if (result.isEmpty) {
-      throw Exception(
-        'School information was not found.',
-      );
-    }
-
-    return result.first;
   }
 
   // =====================================================

@@ -28,6 +28,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState
     extends State<DashboardPage> {
+  final _workspace = AppDatabase.instance;
   int selectedIndex = 0;
 
   int totalStudents = 0;
@@ -111,19 +112,19 @@ class _DashboardPageState
 
     try {
       final students =
-          await AppDatabase.instance
+          await _workspace
               .getStudentCount();
 
       final teachers =
-          await AppDatabase.instance
+          await _workspace
               .getTeacherCount();
 
       final classes =
-          await AppDatabase.instance
+          await _workspace
               .getClassCount();
 
       final subjects =
-          await AppDatabase.instance
+          await _workspace
               .getSubjectCount();
 
       await AutoSyncService.instance

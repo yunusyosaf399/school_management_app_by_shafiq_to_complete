@@ -19,6 +19,8 @@ class ExamMarksPage extends StatefulWidget {
 
 class _ExamMarksPageState
     extends State<ExamMarksPage> {
+  final _examService = ExamService.instance;
+  final _examMarksService = ExamMarksService.instance;
   bool loading = true;
   bool loadingStudents = false;
   bool saving = false;
@@ -81,15 +83,15 @@ class _ExamMarksPageState
     }
 
     try {
-      await ExamService.instance.initialize();
-      await ExamMarksService.instance.initialize();
+      await _examService.initialize();
+      await _examMarksService.initialize();
 
       int? academicYearId =
           widget.academicYearId;
 
       if (academicYearId == null) {
         final activeYear =
-            await ExamService.instance
+            await _examService
                 .getActiveAcademicYear();
 
         academicYearId =
@@ -104,7 +106,7 @@ class _ExamMarksPageState
       await _loadAcademicYearText();
 
       final loadedClasses =
-          await ExamMarksService.instance
+          await _examMarksService
               .getClasses();
 
       List<Map<String, Object?>> loadedTerms =
@@ -112,7 +114,7 @@ class _ExamMarksPageState
 
       if (academicYearId != null) {
         loadedTerms =
-            await ExamService.instance
+            await _examService
                 .getTerms(
           academicYearId:
               academicYearId,
@@ -183,7 +185,7 @@ class _ExamMarksPageState
     }
 
     final years =
-        await ExamService.instance
+        await _examService
             .getAcademicYears();
 
     for (final year in years) {
@@ -218,7 +220,7 @@ class _ExamMarksPageState
     }
 
     final result =
-        await ExamMarksService.instance
+        await _examMarksService
             .getSectionsForClass(
       classId,
     );
@@ -260,7 +262,7 @@ class _ExamMarksPageState
     }
 
     final result =
-        await ExamMarksService.instance
+        await _examMarksService
             .getScheduledSubjects(
       termId:
           termId,
@@ -309,13 +311,13 @@ class _ExamMarksPageState
     }
 
     termMarksLocked =
-        await ExamMarksService.instance
+        await _examMarksService
             .isTermMarksLocked(
       termId,
     );
 
     termFinalized =
-        await ExamMarksService.instance
+        await _examMarksService
             .isTermFinalized(
       termId,
     );
@@ -357,7 +359,7 @@ class _ExamMarksPageState
 
     try {
       selectedSchedule =
-          await ExamMarksService.instance
+          await _examMarksService
               .getExamSchedule(
         termId:
             termId,
@@ -384,7 +386,7 @@ class _ExamMarksPageState
       );
 
       final rows =
-          await ExamMarksService.instance
+          await _examMarksService
               .getMarksEntrySheet(
         termId:
             termId,
@@ -397,7 +399,7 @@ class _ExamMarksPageState
       );
 
       submissionStatus =
-          await ExamMarksService.instance
+          await _examMarksService
               .getSubjectSubmissionStatus(
         termId:
             termId,
@@ -732,7 +734,7 @@ class _ExamMarksPageState
 
     try {
       if (submit) {
-        await ExamMarksService.instance
+        await _examMarksService
             .submitMarks(
           termId:
               termId,
@@ -746,7 +748,7 @@ class _ExamMarksPageState
               'admin',
         );
       } else {
-        await ExamMarksService.instance
+        await _examMarksService
             .saveDraft(
           termId:
               termId,

@@ -15,6 +15,8 @@ class FeesPage extends StatefulWidget {
 }
 
 class _FeesPageState extends State<FeesPage> {
+  final _workspace = AppDatabase.instance;
+  final _feeService = FeeService.instance;
   final TextEditingController searchController =
       TextEditingController();
 
@@ -63,10 +65,10 @@ class _FeesPageState extends State<FeesPage> {
 
   Future<void> _loadClasses() async {
     try {
-      await FeeService.instance.initialize();
+      await _feeService.initialize();
 
       final result =
-          await AppDatabase.instance.getClasses();
+          await _workspace.getClasses();
 
       if (!mounted) return;
 
@@ -117,7 +119,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final result =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -159,13 +161,13 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final structure =
-          await FeeService.instance
+          await _feeService
               .getClassFeeStructure(
         classId,
       );
 
       final records =
-          await FeeService.instance
+          await _feeService
               .getMonthlyFeeRecords(
         classId: classId,
         sectionId:
@@ -178,7 +180,7 @@ class _FeesPageState extends State<FeesPage> {
       );
 
       final summary =
-          await FeeService.instance
+          await _feeService
               .getMonthlySummary(
         classId: classId,
         sectionId:
@@ -357,7 +359,7 @@ class _FeesPageState extends State<FeesPage> {
     }
 
     try {
-      await FeeService.instance
+      await _feeService
           .saveClassFeeStructure(
         classId: classId,
         monthlyFee:
@@ -480,7 +482,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final created =
-          await FeeService.instance
+          await _feeService
               .generateMonthlyFees(
         classId: classId,
         sectionId:
@@ -575,7 +577,7 @@ class _FeesPageState extends State<FeesPage> {
     }
 
     try {
-      await FeeService.instance
+      await _feeService
           .updateFeeCharge(
         chargeId: chargeId,
         discountPercentage:
@@ -657,7 +659,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final payment =
-          await FeeService.instance
+          await _feeService
               .recordPayment(
         chargeId:
             chargeId,
@@ -927,7 +929,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final payments =
-          await FeeService.instance
+          await _feeService
               .getPaymentHistory(
         chargeId,
       );

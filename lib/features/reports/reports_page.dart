@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../services/school_pdf_branding.dart';
 import '../../database/app_database.dart';
 import '../../services/fee_service.dart';
 import '../../services/transport_fee_service.dart';
@@ -13,11 +14,12 @@ class ReportsPage extends StatefulWidget {
 }
 
 class _ReportsPageState extends State<ReportsPage> {
+  final _feeService = FeeService.instance;
+  final schoolDatabase = AppDatabase.instance;
   DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
   List<(String, String)> rows = [];
   bool busy = true;
   String? error;
-  String schoolName = '';
   String get keyMonth => TransportFeeService.monthKey(month);
   double number(Object? x) => (x as num?)?.toDouble() ?? 0;
   String money(double x) => 'PKR ${x.toStringAsFixed(2)}';
@@ -29,11 +31,11 @@ class _ReportsPageState extends State<ReportsPage> {
     if (!mounted) return;
     setState(() { busy = true; error = null; });
     try {
-      final app = AppDatabase.instance;
+      final app = schoolDatabase;
       final school = await app.getSchoolForSync();
       if (school == null) throw StateError('No school configured.');
       final schoolId = school['id'] as int;
-      await FeeService.instance.initialize();
+      await _feeService.initialize();
       await TransportFeeService.open();
       final db = await app.database;
       final result = await db.transaction((tx) async {
@@ -69,16 +71,18 @@ class _ReportsPageState extends State<ReportsPage> {
         ];
       });
       if (!mounted) return;
-      setState(() { rows = result; schoolName = school['school_name'].toString(); });
+      setState(() { rows = result; });
     } catch (e) { if (mounted) setState(() => error = e.toString()); }
     finally { if (mounted) setState(() => busy = false); }
   }
 
   Future<void> printReport() async {
     try {
+      final branding = await SchoolPdfBranding.load(database: schoolDatabase);
+      if (!mounted) return;
       final doc = pw.Document();
-      doc.addPage(pw.MultiPage(build: (_) => [
-        pw.Text(schoolName, style: pw.TextStyle(fontSize: 20,fontWeight: pw.FontWeight.bold)),
+      doc.addPage(pw.MultiPage(header: (_) => branding.header(), build: (_) => [
+        pw.SizedBox(height: 12),
         pw.Text('Monthly school report - $keyMonth'), pw.SizedBox(height: 12),
         pw.Text('Fees grouped by billed month, not payment date. Local ledger only.'),
         pw.SizedBox(height: 12),

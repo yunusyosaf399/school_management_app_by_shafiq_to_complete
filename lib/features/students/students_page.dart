@@ -11,6 +11,7 @@ class StudentsPage extends StatefulWidget {
 }
 
 class _StudentsPageState extends State<StudentsPage> {
+  final _workspace = AppDatabase.instance;
   final searchController = TextEditingController();
 
   List<Map<String, Object?>> students = [];
@@ -81,7 +82,7 @@ class _StudentsPageState extends State<StudentsPage> {
 
     try {
       final result =
-          await AppDatabase.instance.getStudents(
+          await _workspace.getStudents(
         search: searchController.text,
       );
 
@@ -121,7 +122,7 @@ class _StudentsPageState extends State<StudentsPage> {
     if (studentData == null) return;
 
     try {
-      await AppDatabase.instance.addStudent(
+      await _workspace.addStudent(
         admissionNo:
             studentData['admissionNo']!,
         studentFirstName:
@@ -227,7 +228,7 @@ class _StudentsPageState extends State<StudentsPage> {
     );
 
     try {
-      await AppDatabase.instance.updateStudent(
+      await _workspace.updateStudent(
         studentId,
         {
           'admission_no':
@@ -372,7 +373,7 @@ class _StudentsPageState extends State<StudentsPage> {
     if (confirmed != true) return;
 
     try {
-      await AppDatabase.instance
+      await _workspace
           .deleteStudent(studentId);
 
       if (!mounted) return;
@@ -723,6 +724,7 @@ class StudentFormDialog extends StatefulWidget {
 
 class _StudentFormDialogState
     extends State<StudentFormDialog> {
+  final _workspace = AppDatabase.instance;
   final formKey = GlobalKey<FormState>();
 
   late final TextEditingController
@@ -940,7 +942,7 @@ class _StudentFormDialogState
   Future<void> loadClasses() async {
     try {
       final result =
-          await AppDatabase.instance.getClasses();
+          await _workspace.getClasses();
 
       final options = result.map(
         (item) {
@@ -1035,7 +1037,7 @@ class _StudentFormDialogState
     });
 
     final result =
-        await AppDatabase.instance
+        await _workspace
             .getSectionsForClass(classId);
 
     final sections = result

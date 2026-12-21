@@ -21,6 +21,7 @@ class ExamPage extends StatefulWidget {
 
 class _ExamPageState
     extends State<ExamPage> {
+  final _examService = ExamService.instance;
   bool loading = true;
 
   int selectedTab = 0;
@@ -82,16 +83,16 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance.initialize();
+      await _examService.initialize();
 
       final years =
-          await ExamService.instance
+          await _examService
               .getAcademicYears();
 
       academicYears = years;
 
       final activeYear =
-          await ExamService.instance
+          await _examService
               .getActiveAcademicYear();
 
       selectedAcademicYearId =
@@ -108,7 +109,7 @@ class _ExamPageState
       }
 
       if (selectedAcademicYearId != null) {
-        await ExamService.instance
+        await _examService
             .ensureThreeTerms(
           academicYearId:
               selectedAcademicYearId!,
@@ -153,7 +154,7 @@ class _ExamPageState
     }
 
     final result =
-        await ExamService.instance
+        await _examService
             .getTerms(
       academicYearId:
           academicYearId,
@@ -184,7 +185,7 @@ class _ExamPageState
     });
 
     try {
-      await ExamService.instance
+      await _examService
           .ensureThreeTerms(
         academicYearId:
             value,
@@ -1454,7 +1455,7 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance
+      await _examService
           .updateTerm(
         termId:
             termId,
@@ -1560,7 +1561,7 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance
+      await _examService
           .setMarksLocked(
         termId:
             termId,
@@ -1659,7 +1660,7 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance
+      await _examService
           .setResultFinalized(
         termId:
             termId,

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../database/app_database.dart';
+import '../../services/school_pdf_branding.dart';
 import '../../services/transport_fee_service.dart';
 
 class TransportPage extends StatefulWidget {
@@ -12,6 +14,7 @@ class TransportPage extends StatefulWidget {
 }
 
 class _TransportPageState extends State<TransportPage> {
+  final schoolDatabase = AppDatabase.instance;
   TransportFeeService? service;
   DateTime month = DateTime(DateTime.now().year, DateTime.now().month);
   List<Map<String, Object?>> students = [];
@@ -36,7 +39,7 @@ class _TransportPageState extends State<TransportPage> {
     if (!mounted) return;
     setState(() { busy = true; error = null; });
     try {
-      final s = service ?? await TransportFeeService.open();
+      final s = service ?? await schoolDatabase.inScope<Future<TransportFeeService>>(TransportFeeService.open);
       final a = await s.students();
       final c = await s.charges(month);
       if (!mounted) return;
@@ -161,10 +164,14 @@ class _TransportPageState extends State<TransportPage> {
 
   Future<void> printReceipt(Map<String, Object?> charge, Map<String, Object?> payment) async {
     try {
+      final branding = await SchoolPdfBranding.load(database: schoolDatabase);
+      if (!mounted) return;
       final document = pw.Document();
       document.addPage(pw.Page(build: (_) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
+          branding.header(),
+          pw.SizedBox(height: 12),
           pw.Text('TRANSPORT FEE RECEIPT', style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
           pw.SizedBox(height: 20),
           for (final line in [

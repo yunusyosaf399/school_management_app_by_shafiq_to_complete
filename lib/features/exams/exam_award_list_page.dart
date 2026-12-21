@@ -20,6 +20,8 @@ class ExamAwardListPage extends StatefulWidget {
 
 class _ExamAwardListPageState
     extends State<ExamAwardListPage> {
+  final _examService = ExamService.instance;
+  final _examResultService = ExamResultService.instance;
   bool loading = true;
   bool loadingResults = false;
   bool savingPdf = false;
@@ -68,14 +70,14 @@ class _ExamAwardListPageState
     }
 
     try {
-      await ExamService.instance.initialize();
+      await _examService.initialize();
 
       int? academicYearId =
           widget.academicYearId;
 
       if (academicYearId == null) {
         final activeYear =
-            await ExamService.instance
+            await _examService
                 .getActiveAcademicYear();
 
         academicYearId =
@@ -90,7 +92,7 @@ class _ExamAwardListPageState
       await _loadAcademicYearText();
 
       final loadedClasses =
-          await ExamResultService.instance
+          await _examResultService
               .getClasses();
 
       List<Map<String, Object?>> loadedTerms =
@@ -98,7 +100,7 @@ class _ExamAwardListPageState
 
       if (academicYearId != null) {
         loadedTerms =
-            await ExamService.instance
+            await _examService
                 .getTerms(
           academicYearId:
               academicYearId,
@@ -164,7 +166,7 @@ class _ExamAwardListPageState
     }
 
     final years =
-        await ExamService.instance
+        await _examService
             .getAcademicYears();
 
     for (final year in years) {
@@ -199,7 +201,7 @@ class _ExamAwardListPageState
     }
 
     sections =
-        await ExamResultService.instance
+        await _examResultService
             .getSectionsForClass(
       classId,
     );
@@ -247,7 +249,7 @@ class _ExamAwardListPageState
 
     try {
       final loadedResults =
-          await ExamResultService.instance
+          await _examResultService
               .getClassTermResults(
         termId:
             termId,
@@ -994,7 +996,7 @@ class _ExamAwardListPageState
                   result:
                       result,
                   positionText:
-                      ExamResultService.instance
+                      _examResultService
                           .positionText(
                     result.position,
                   ),
@@ -1239,7 +1241,7 @@ class _ExamAwardListPageState
                 ),
 
               Text(
-                ExamResultService.instance
+                _examResultService
                     .positionText(
                   result.position,
                 ),

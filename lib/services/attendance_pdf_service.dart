@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 
 import '../database/app_database.dart';
 import 'attendance_service.dart';
+import 'school_pdf_branding.dart';
 
 class AttendancePdfService {
   AttendancePdfService._();
@@ -24,11 +25,12 @@ class AttendancePdfService {
     int? sectionId,
     required DateTime date,
   }) async {
+    final app = AppDatabase.instance;
     final db =
-        await AppDatabase.instance.database;
+        await app.database;
 
     final schoolId =
-        await AppDatabase.instance.getSchoolId();
+        await app.getSchoolId();
 
     if (schoolId == null) {
       throw Exception(
@@ -40,55 +42,7 @@ class AttendancePdfService {
     // SCHOOL INFORMATION
     // ===================================================
 
-    final schoolRows =
-        await db.query(
-      'schools',
-      where: 'id = ?',
-      whereArgs: [
-        schoolId,
-      ],
-      limit: 1,
-    );
-
-    Map<String, Object?> school = {};
-
-    if (schoolRows.isNotEmpty) {
-      school =
-          schoolRows.first;
-    }
-
-    final schoolName =
-        _firstAvailableText(
-      school,
-      [
-        'school_name',
-        'name',
-      ],
-      fallback:
-          'School Management System',
-    );
-
-    final schoolAddress =
-        _firstAvailableText(
-      school,
-      [
-        'address',
-        'school_address',
-      ],
-      fallback: '',
-    );
-
-    final schoolPhone =
-        _firstAvailableText(
-      school,
-      [
-        'phone',
-        'contact',
-        'contact_no',
-        'school_phone',
-      ],
-      fallback: '',
-    );
+    final branding = await SchoolPdfBranding.load(database: app);
 
     // ===================================================
     // CLASS INFORMATION
@@ -242,7 +196,7 @@ class AttendancePdfService {
       title:
           'Attendance Sheet - $className',
       author:
-          schoolName,
+          branding.name,
       subject:
           'Student Attendance',
       creator:
@@ -328,12 +282,7 @@ class AttendancePdfService {
           context,
         ) {
           return _buildPdfHeader(
-            schoolName:
-                schoolName,
-            schoolAddress:
-                schoolAddress,
-            schoolPhone:
-                schoolPhone,
+            branding: branding,
             className:
                 className,
             sectionName:
@@ -781,9 +730,7 @@ class AttendancePdfService {
   // =====================================================
 
   pw.Widget _buildPdfHeader({
-    required String schoolName,
-    required String schoolAddress,
-    required String schoolPhone,
+    required SchoolPdfBranding branding,
     required String className,
     required String sectionName,
     required DateTime date,
@@ -798,97 +745,8 @@ class AttendancePdfService {
             // SIMPLE SCHOOL ICON / LOGO PLACEHOLDER
             // ==========================================
 
-            pw.Container(
-              width: 54,
-              height: 54,
-              alignment:
-                  pw.Alignment.center,
-              decoration:
-                  pw.BoxDecoration(
-                border:
-                    pw.Border.all(
-                  color:
-                      PdfColors.grey500,
-                ),
-                borderRadius:
-                    const pw.BorderRadius
-                        .all(
-                  pw.Radius.circular(
-                    6,
-                  ),
-                ),
-              ),
-              child:
-                  pw.Text(
-                'SCHOOL',
-                textAlign:
-                    pw.TextAlign.center,
-                style:
-                    pw.TextStyle(
-                  fontSize: 8,
-                  fontWeight:
-                      pw.FontWeight.bold,
-                ),
-              ),
-            ),
-
-            pw.SizedBox(
-              width: 12,
-            ),
-
-            pw.Expanded(
-              child:
-                  pw.Column(
-                crossAxisAlignment:
-                    pw.CrossAxisAlignment
-                        .start,
-                children: [
-                  pw.Text(
-                    schoolName,
-                    style:
-                        pw.TextStyle(
-                      fontSize: 18,
-                      fontWeight:
-                          pw.FontWeight.bold,
-                    ),
-                  ),
-
-                  if (schoolAddress
-                      .isNotEmpty) ...[
-                    pw.SizedBox(
-                      height: 2,
-                    ),
-
-                    pw.Text(
-                      schoolAddress,
-                      style:
-                          const pw.TextStyle(
-                        fontSize: 8,
-                        color:
-                            PdfColors.grey700,
-                      ),
-                    ),
-                  ],
-
-                  if (schoolPhone
-                      .isNotEmpty) ...[
-                    pw.SizedBox(
-                      height: 2,
-                    ),
-
-                    pw.Text(
-                      'Contact: $schoolPhone',
-                      style:
-                          const pw.TextStyle(
-                        fontSize: 8,
-                        color:
-                            PdfColors.grey700,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
+            pw.Expanded(child: branding.header()),
+            pw.SizedBox(width: 12),
 
             pw.Column(
               crossAxisAlignment:
@@ -1122,29 +980,6 @@ class AttendancePdfService {
     }
   }
 
-  // =====================================================
-  // FIRST AVAILABLE TEXT
-  // =====================================================
-
-  String _firstAvailableText(
-    Map<String, Object?> row,
-    List<String> keys, {
-    required String fallback,
-  }) {
-    for (final key in keys) {
-      final value =
-          row[key]
-                  ?.toString()
-                  .trim() ??
-              '';
-
-      if (value.isNotEmpty) {
-        return value;
-      }
-    }
-
-    return fallback;
-  }
 
   // =====================================================
   // SAFE FILE NAME

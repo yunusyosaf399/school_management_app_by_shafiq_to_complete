@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/school_profile.dart';
 import '../../database/app_database.dart';
 import '../../services/auto_sync_service.dart';
 import '../../services/demo_data_service.dart';
+import '../../services/school_account_service.dart';
+import 'school_profile_dialog.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -47,27 +50,17 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   Future<void> editSchool() async {
-    final s=school!;
-    final values=[for(final k in ['school_name','address','phone','email']) s[k]?.toString()??''];
-    final result=await showDialog<List<String>>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('School details'),
-      content:SizedBox(width:480,child:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
-        for(var i=0;i<values.length;i++) Padding(padding:const EdgeInsets.only(bottom:12),child:TextFormField(initialValue:values[i],
-          decoration:InputDecoration(labelText:['School name','Address','Phone','School email'][i]),onChanged:(v)=>values[i]=v)),
-      ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,values),child:const Text('Save'))],
-    ));
-    if(result==null||!mounted)return;
-    if(result.first.trim().isEmpty){message('School name is required.');return;}
-    await run(()async{
-      final client=Supabase.instance.client;
-      final user=client.auth.currentUser;
-      if(user==null)throw StateError('Please sign in again.');
-      final changes=<String,dynamic>{'school_name':result[0].trim(),'address':result[1].trim(),'phone':result[2].trim(),'email':result[3].trim()};
-      await client.from('schools').update(changes).eq('id',s['sync_id'].toString()).eq('owner_user_id',user.id).select('id').single();
-      final db=await app.database;
-      await db.update('schools',{...changes,'updated_at':DateTime.now().toIso8601String()},where:'id=?',whereArgs:[s['id']]);
+    final s = school!;
+    final result = await showDialog<(SchoolProfile, bool)>(
+      context: context,
+      builder: (_) => SchoolProfileDialog(initial: SchoolProfile.fromMap(s)),
+    );
+    if (result == null || !mounted) return;
+    await run(() async {
+      final id = s['sync_id'].toString();
+      final profile = await SchoolAccountService(Supabase.instance.client)
+          .updateProfile(schoolId: id, profile: result.$1, logoChanged: result.$2);
+      await app.cacheSchoolProfile(id, profile);
       message('School details saved.');
     });
   }
@@ -107,7 +100,7 @@ class _SettingsPageState extends State<SettingsPage> {
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Install demo data'))]));
     if(ok!=true||!mounted)return;
     await run(()async{
-      await DemoDataService.seed();
+      await app.inScope(DemoDataService.seed);
       message('Six months of synthetic sample data installed.');
     });
   }
@@ -118,19 +111,24 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 
   @override
-  Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(16),children:[
+  Widget build(BuildContext context) {
+    final logo = school == null ? null : SchoolProfile.fromMap(school!).logoBytes;
+    return ListView(padding:const EdgeInsets.all(16),children:[
     const Text('Settings',style:TextStyle(fontSize:25,fontWeight:FontWeight.bold)),
     const SizedBox(height:12),
     if(busy)const LinearProgressIndicator(),
     if(error!=null)Text(error!),
     if(school!=null)...[
       Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        if (logo != null) Padding(padding: const EdgeInsets.only(bottom: 8),
+          child: Image.memory(logo, width: 72, height: 72, fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const Icon(Icons.school, size: 52))),
         Text(school!['school_name'].toString(),style:const TextStyle(fontSize:20,fontWeight:FontWeight.bold)),
         if((school!['address']??'').toString().isNotEmpty)Text(school!['address'].toString()),
         if((school!['phone']??'').toString().isNotEmpty)Text(school!['phone'].toString()),
         if((school!['email']??'').toString().isNotEmpty)Text(school!['email'].toString()),
         const SizedBox(height:8),
-        OutlinedButton.icon(onPressed:busy?null:editSchool,icon:const Icon(Icons.edit),label:const Text('Edit school details')),
+        OutlinedButton.icon(onPressed:busy?null:editSchool,icon:const Icon(Icons.edit),label:const Text('Edit school details and logo')),
       ]))),
       Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('Academic years',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -157,4 +155,5 @@ class _SettingsPageState extends State<SettingsPage> {
       const Text('Tuition, transport and exam records are device-local. Preserve the local database before uninstalling.'),
     ]))),
   ]);
+  }
 }

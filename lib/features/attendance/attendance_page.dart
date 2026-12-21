@@ -19,6 +19,8 @@ class AttendancePage extends StatefulWidget {
 }
 
 class _AttendancePageState extends State<AttendancePage> {
+  final _workspace = AppDatabase.instance;
+  final _attendanceService = AttendanceService.instance;
   List<Map<String, Object?>> classes = [];
   List<Map<String, Object?>> sections = [];
   List<Map<String, Object?>> students = [];
@@ -56,7 +58,7 @@ class _AttendancePageState extends State<AttendancePage> {
   Future<void> _loadClasses() async {
     try {
       final result =
-          await AppDatabase.instance.getClasses();
+          await _workspace.getClasses();
 
       if (!mounted) return;
 
@@ -104,7 +106,7 @@ class _AttendancePageState extends State<AttendancePage> {
 
     try {
       final result =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -140,7 +142,7 @@ class _AttendancePageState extends State<AttendancePage> {
 
     try {
       final loadedStudents =
-          await AttendanceService.instance
+          await _attendanceService
               .getStudentsForAttendance(
         classId: classId,
         sectionId:
@@ -150,7 +152,7 @@ class _AttendancePageState extends State<AttendancePage> {
       );
 
       final existingAttendance =
-          await AttendanceService.instance
+          await _attendanceService
               .getAttendanceForDate(
         classId: classId,
         sectionId:
@@ -339,7 +341,7 @@ class _AttendancePageState extends State<AttendancePage> {
             entry.value.text.trim();
       }
 
-      await AttendanceService.instance
+      await _attendanceService
           .saveAttendance(
         classId: classId,
         sectionId:

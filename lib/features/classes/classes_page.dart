@@ -15,6 +15,7 @@ class ClassesPage extends StatefulWidget {
 }
 
 class _ClassesPageState extends State<ClassesPage> {
+  final _workspace = AppDatabase.instance;
   final searchController =
       TextEditingController();
 
@@ -50,7 +51,7 @@ class _ClassesPageState extends State<ClassesPage> {
 
     try {
       final result =
-          await AppDatabase.instance
+          await _workspace
               .getClasses(
         search:
             searchController.text,
@@ -83,7 +84,7 @@ class _ClassesPageState extends State<ClassesPage> {
     int classId,
   ) async {
     final sections =
-        await AppDatabase.instance
+        await _workspace
             .getSectionsForClass(
       classId,
     );
@@ -124,7 +125,7 @@ class _ClassesPageState extends State<ClassesPage> {
     }
 
     try {
-      await AppDatabase.instance
+      await _workspace
           .addClass(
         className:
             result.className,
@@ -204,7 +205,7 @@ class _ClassesPageState extends State<ClassesPage> {
     }
 
     try {
-      await AppDatabase.instance
+      await _workspace
           .updateClass(
         classId:
             classId,
@@ -314,7 +315,7 @@ class _ClassesPageState extends State<ClassesPage> {
     }
 
     try {
-      await AppDatabase.instance
+      await _workspace
           .deleteClass(
         classId:
             classId,
@@ -360,7 +361,7 @@ class _ClassesPageState extends State<ClassesPage> {
 
     try {
       final sections =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -802,6 +803,7 @@ class _ClassCard
 
 class _ClassCardState
     extends State<_ClassCard> {
+  final _workspace = AppDatabase.instance;
   List<String> sections = [];
 
   bool loadingSections = true;
@@ -819,7 +821,7 @@ class _ClassCardState
             as int;
 
     final result =
-        await AppDatabase.instance
+        await _workspace
             .getSectionsForClass(
       classId,
     );

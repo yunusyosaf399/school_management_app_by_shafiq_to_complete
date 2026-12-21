@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../database/app_database.dart';
+import '../../services/school_pdf_branding.dart';
 import '../../services/exam_service.dart';
 import '../../services/exam_result_service.dart';
 import '../../services/exam_schedule_service.dart';
@@ -16,6 +18,9 @@ class AnnualResultPage extends StatefulWidget {
 }
 
 class _AnnualResultPageState extends State<AnnualResultPage> {
+  final _examScheduleService = ExamScheduleService.instance;
+  final _examMarksService = ExamMarksService.instance;
+  final schoolDatabase = AppDatabase.instance;
   final exams=ExamService.instance;
   final service=ExamResultService.instance;
   List<Map<String,Object?>> terms=[], classes=[], sections=[];
@@ -42,8 +47,8 @@ class _AnnualResultPageState extends State<AnnualResultPage> {
     setState((){loading=true;error=null;rows=[];});
     try{
       await exams.initialize();
-      await ExamScheduleService.instance.initialize();
-      await ExamMarksService.instance.initialize();
+      await _examScheduleService.initialize();
+      await _examMarksService.initialize();
       final years=await exams.getAcademicYears();
       final active=await exams.getActiveAcademicYear();
       final id=widget.academicYearId??active?['id'] as int?;
@@ -116,8 +121,11 @@ class _AnnualResultPageState extends State<AnnualResultPage> {
 
   Future<void> printReport()async{
     try{
+      final branding = await SchoolPdfBranding.load(database: schoolDatabase);
+      if (!mounted) return;
       final doc=pw.Document();
-      doc.addPage(pw.MultiPage(build:(_)=>[
+      doc.addPage(pw.MultiPage(header: (_) => branding.header(), build:(_)=>[
+        pw.SizedBox(height: 12),
         pw.Text('Annual results - $year',style:pw.TextStyle(fontSize:20,fontWeight:pw.FontWeight.bold)),
         pw.Text('Weighted term percentages; missing results remain incomplete.'),
         pw.SizedBox(height:10),

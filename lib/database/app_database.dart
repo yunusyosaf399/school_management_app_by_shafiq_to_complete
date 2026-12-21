@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:sqflite/sqflite.dart' as mobile;
@@ -7,6 +8,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
+
+import '../core/school_profile.dart';
 
 enum AuthStatus {
   success,
@@ -30,45 +33,89 @@ class AuthResult {
 }
 
 class AppDatabase {
-  AppDatabase._();
+  AppDatabase._(this._fileName);
 
-  static final AppDatabase instance = AppDatabase._();
+  static final _legacy = AppDatabase._('school_management.db');
+  static final _scopeKey = Object();
+  static final _schoolFiles = <String, AppDatabase>{};
+  static AppDatabase? _active;
+  static bool _requireVerifiedSchool = false;
 
-  static const Uuid _uuid = Uuid();
-
-  Database? _database;
-
-  Future<Database> get database async {
-    if (_database != null) {
-      return _database!;
-    }
-
-    _database = await _openDatabase();
-
-    return _database!;
+  static AppDatabase get instance {
+    final scoped = Zone.current[_scopeKey] as AppDatabase?;
+    if (scoped != null) return scoped;
+    if (_active != null) return _active!;
+    if (!_requireVerifiedSchool) return _legacy;
+    throw StateError('Sign in to open a school workspace.');
   }
 
-  // =====================================================
-  // OPEN DATABASE
-  // =====================================================
+  static void requireVerifiedSchool() => _requireVerifiedSchool = true;
 
-  Future<Database> _openDatabase() async {
+  static void setActive(AppDatabase? value) => _active = value;
+
+  /// Call only after the backend has verified ownership of the school UUID.
+  static Future<AppDatabase> forOwnedSchool(String schoolId) async {
+    if (!RegExp(r'^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$')
+        .hasMatch(schoolId)) {
+      throw ArgumentError.value(schoolId, 'schoolId', 'Invalid school ID');
+    }
+
+    final path = await _legacy._path();
+    final factory = _factory;
+    if (await factory.databaseExists(path)) {
+      // Inspect an old install without upgrading or writing to the database of
+      // another school. An exact UUID match is required to reuse its records.
+      final previous = await factory.openDatabase(path, options:
+          OpenDatabaseOptions(readOnly: true, singleInstance: false));
+      try {
+        final columns = await previous.rawQuery('PRAGMA table_info(schools)');
+        if (columns.any((column) => column['name'] == 'sync_id') &&
+            columns.any((column) => column['name'] == 'deleted_at')) {
+          final rows = await previous.query('schools', columns: ['sync_id'],
+              where: 'deleted_at IS NULL', limit: 2);
+          if (rows.length == 1 && rows.single['sync_id'] == schoolId) {
+            return _legacy;
+          }
+        }
+      } finally {
+        await previous.close();
+      }
+    }
+    return _schoolFiles.putIfAbsent(schoolId, () => AppDatabase._('school_$schoolId.db'));
+  }
+
+  T inScope<T>(T Function() work) =>
+      runZoned(work, zoneValues: {_scopeKey: this});
+
+  static const Uuid _uuid = Uuid();
+  final String _fileName;
+  Future<Database>? _opening;
+
+  Future<Database> get database async {
+    try {
+      return await (_opening ??= _openDatabase());
+    } catch (_) {
+      _opening = null;
+      rethrow;
+    }
+  }
+
+  static DatabaseFactory get _factory {
     final isMobile = Platform.isAndroid || Platform.isIOS;
     if (!isMobile) sqfliteFfiInit();
-    final factory = isMobile ? mobile.databaseFactory : databaseFactoryFfi;
+    return isMobile ? mobile.databaseFactory : databaseFactoryFfi;
+  }
 
-    final directory =
-        await getApplicationSupportDirectory();
+  Future<String> _path() async =>
+      p.join((await getApplicationSupportDirectory()).path, _fileName);
 
-    final databasePath = p.join(
-      directory.path,
-      'school_management.db',
-    );
-
+  Future<Database> _openDatabase() async {
+    final factory = _factory;
+    final databasePath = await _path();
     return factory.openDatabase(
       databasePath,
       options: OpenDatabaseOptions(
-        version: 9,
+        version: 10,
         onCreate: _createDatabase,
         onUpgrade: _upgradeDatabase,
       ),
@@ -303,6 +350,10 @@ class AppDatabase {
     // VERSION 9
     if (oldVersion < 9) {
       await _createAttendanceTable(db);
+    }
+
+    if (oldVersion < 10) {
+      await _addColumnIfMissing(db, 'schools', 'logo_base64', 'logo_base64 TEXT');
     }
   }
 
@@ -1361,6 +1412,17 @@ class AppDatabase {
     return result.first;
   }
 
+  Future<void> cacheSchoolProfile(String schoolId, SchoolProfile profile) async {
+    final db = await database;
+    final count = await db.update(
+      'schools',
+      {...profile.contactFields, 'logo_base64': profile.logo},
+      where: 'sync_id = ? AND deleted_at IS NULL',
+      whereArgs: [schoolId],
+    );
+    if (count != 1) throw StateError('The verified school workspace could not be opened.');
+  }
+
   Future<void> createInitialSchool({
     String? existingSchoolSyncId,
     required String schoolName,
@@ -1462,6 +1524,7 @@ class AppDatabase {
                 'school_configured',
             'setting_value': '1',
           },
+          conflictAlgorithm: ConflictAlgorithm.replace,
         );
       },
     );

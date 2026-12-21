@@ -16,6 +16,8 @@ class AttendanceHistoryPage extends StatefulWidget {
 
 class _AttendanceHistoryPageState
     extends State<AttendanceHistoryPage> {
+  final _workspace = AppDatabase.instance;
+  final _attendanceService = AttendanceService.instance;
   List<Map<String, Object?>> classes = [];
   List<Map<String, Object?>> sections = [];
   List<Map<String, Object?>> history = [];
@@ -65,7 +67,7 @@ class _AttendanceHistoryPageState
   Future<void> _loadInitialData() async {
     try {
       final loadedClasses =
-          await AppDatabase.instance
+          await _workspace
               .getClasses();
 
       if (!mounted) return;
@@ -111,7 +113,7 @@ class _AttendanceHistoryPageState
 
     try {
       final loadedSections =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -142,7 +144,7 @@ class _AttendanceHistoryPageState
 
     try {
       final rows =
-          await AttendanceService.instance
+          await _attendanceService
               .getAttendanceHistory(
         fromDate: fromDate,
         toDate: toDate,

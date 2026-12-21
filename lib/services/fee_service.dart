@@ -4,9 +4,16 @@ import 'package:uuid/uuid.dart';
 import '../database/app_database.dart';
 
 class FeeService {
-  FeeService._();
+  FeeService._(this._appDatabase);
 
-  static final FeeService instance = FeeService._();
+  static final _instances = Expando<FeeService>();
+
+  static FeeService get instance {
+    final app = AppDatabase.instance;
+    return _instances[app] ??= FeeService._(app);
+  }
+
+  final AppDatabase _appDatabase;
 
   static const Uuid _uuid = Uuid();
 
@@ -21,7 +28,7 @@ class FeeService {
       return;
     }
 
-    final db = await AppDatabase.instance.database;
+    final db = await _appDatabase.database;
 
     // ===================================================
     // CLASS FEE STRUCTURE
@@ -298,7 +305,7 @@ class FeeService {
     }
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -308,7 +315,7 @@ class FeeService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final classRows = await db.query(
       'school_classes',
@@ -432,7 +439,7 @@ class FeeService {
     await initialize();
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -440,7 +447,7 @@ class FeeService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final result = await db.query(
       'fee_structures',
@@ -517,7 +524,7 @@ class FeeService {
     await initialize();
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -525,7 +532,7 @@ class FeeService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.rawQuery(
       '''
@@ -580,7 +587,7 @@ class FeeService {
     }
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -590,7 +597,7 @@ class FeeService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     // ===================================================
     // CLASS
@@ -854,7 +861,7 @@ class FeeService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final chargeRows = await db.query(
       'student_fee_charges',
@@ -926,7 +933,7 @@ class FeeService {
     await initialize();
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -934,7 +941,7 @@ class FeeService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     String? sectionName;
 
@@ -1164,7 +1171,7 @@ class FeeService {
     }
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -1174,7 +1181,7 @@ class FeeService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final chargeRows = await db.query(
       'student_fee_charges',
@@ -1348,7 +1355,7 @@ class FeeService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.query(
       'fee_payments',
@@ -1377,7 +1384,7 @@ class FeeService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.rawQuery(
@@ -1562,7 +1569,7 @@ class FeeService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.rawQuery(
@@ -1598,7 +1605,8 @@ class FeeService {
         sch.school_name,
         sch.address AS school_address,
         sch.phone AS school_phone,
-        sch.email AS school_email
+        sch.email AS school_email,
+        sch.logo_base64 AS school_logo
 
       FROM fee_payments fp
 

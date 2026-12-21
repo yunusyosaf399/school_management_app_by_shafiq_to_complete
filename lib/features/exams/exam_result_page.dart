@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../widgets/adaptive_row.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+
+import '../../database/app_database.dart';
+import '../../services/school_pdf_branding.dart';
 
 import '../../services/exam_result_service.dart';
 import '../../services/exam_service.dart';
@@ -19,6 +23,9 @@ class ExamResultPage extends StatefulWidget {
 
 class _ExamResultPageState
     extends State<ExamResultPage> {
+  final _examService = ExamService.instance;
+  final _examResultService = ExamResultService.instance;
+  final schoolDatabase = AppDatabase.instance;
   bool loading = true;
   bool loadingResults = false;
 
@@ -70,14 +77,14 @@ class _ExamResultPageState
     }
 
     try {
-      await ExamService.instance.initialize();
+      await _examService.initialize();
 
       int? academicYearId =
           widget.academicYearId;
 
       if (academicYearId == null) {
         final activeYear =
-            await ExamService.instance
+            await _examService
                 .getActiveAcademicYear();
 
         academicYearId =
@@ -92,7 +99,7 @@ class _ExamResultPageState
       await _loadAcademicYearText();
 
       final loadedClasses =
-          await ExamResultService.instance
+          await _examResultService
               .getClasses();
 
       List<Map<String, Object?>> loadedTerms =
@@ -100,7 +107,7 @@ class _ExamResultPageState
 
       if (academicYearId != null) {
         loadedTerms =
-            await ExamService.instance
+            await _examService
                 .getTerms(
           academicYearId:
               academicYearId,
@@ -166,7 +173,7 @@ class _ExamResultPageState
     }
 
     final years =
-        await ExamService.instance
+        await _examService
             .getAcademicYears();
 
     for (final year in years) {
@@ -201,7 +208,7 @@ class _ExamResultPageState
     }
 
     final loadedSections =
-        await ExamResultService.instance
+        await _examResultService
             .getSectionsForClass(
       classId,
     );
@@ -254,7 +261,7 @@ class _ExamResultPageState
 
     try {
       final loadedResults =
-          await ExamResultService.instance
+          await _examResultService
               .getClassTermResults(
         termId:
             termId,
@@ -265,7 +272,7 @@ class _ExamResultPageState
       );
 
       final loadedSummary =
-          await ExamResultService.instance
+          await _examResultService
               .getClassTermSummary(
         termId:
             termId,
@@ -357,6 +364,55 @@ class _ExamResultPageState
   // =====================================================
   // STUDENT DETAILS
   // =====================================================
+
+  Future<void> _printDmc(StudentTermResult result) async {
+    final termId = selectedTermId;
+    final year = academicYearText;
+    final term = terms.where((row) => row['id'] == termId).firstOrNull;
+    final termName = term?['term_name']?.toString() ?? 'Term results';
+    final finalized = term?['result_finalized'] == 1;
+    try {
+      final branding = await SchoolPdfBranding.load(database: schoolDatabase);
+      if (!mounted) return;
+      final doc = pw.Document();
+      doc.addPage(pw.MultiPage(
+        header: (_) => branding.header(),
+        build: (_) => [
+          pw.SizedBox(height: 14),
+          pw.Text('Detailed Marks Certificate (DMC)',
+              style: pw.TextStyle(fontSize: 19, fontWeight: pw.FontWeight.bold)),
+          pw.Text('$termName | $year${finalized ? '' : ' | Provisional'}'),
+          pw.SizedBox(height: 12),
+          pw.Text('Student: ${result.studentName}'),
+          pw.Text('Father / guardian: ${result.fatherName}'),
+          pw.Text('Class: ${result.className}  Section: ${result.sectionName}'),
+          pw.Text('Admission: ${result.admissionNo}  Roll no.: ${result.rollNo}'),
+          pw.SizedBox(height: 10),
+          pw.TableHelper.fromTextArray(
+            headers: const ['Subject', 'Maximum', 'Pass', 'Obtained', 'Status', 'Grade'],
+            data: [
+              for (final subject in result.subjects)
+                [subject.subjectName, _numberText(subject.totalMarks),
+                  _numberText(subject.passMarks), _subjectObtainedText(subject),
+                  subject.examStatus, subject.grade],
+            ],
+          ),
+          pw.SizedBox(height: 10),
+          pw.Text('Marks: ${_numberText(result.obtainedMarks)} / ${_numberText(result.totalMarks)}'),
+          if (result.resultStatus != 'incomplete')
+            pw.Text('Percentage: ${result.percentage.toStringAsFixed(2)}%  Grade: ${result.grade}'),
+          pw.Text('Result: ${result.resultStatus}'),
+        ],
+      ));
+      final bytes = await doc.save();
+      if (!mounted) return;
+      await Printing.layoutPdf(name: 'detailed-marks-certificate.pdf', onLayout: (_) => bytes);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not print the DMC: $e')),
+      );
+    }
+  }
 
   Future<void> _showStudentDetails(
     StudentTermResult result,
@@ -571,6 +627,11 @@ class _ExamResultPageState
             ),
           ),
           actions: [
+            FilledButton.tonalIcon(
+              onPressed: () => _printDmc(result),
+              icon: const Icon(Icons.print_outlined),
+              label: const Text('Print / PDF DMC'),
+            ),
             TextButton(
               onPressed:
                   () {
@@ -1273,7 +1334,7 @@ class _ExamResultPageState
       cells: [
         DataCell(
           Text(
-            ExamResultService.instance
+            _examResultService
                 .positionText(
               result.position,
             ),
@@ -1510,7 +1571,7 @@ class _ExamResultPageState
             label:
                 'Position',
             value:
-                ExamResultService.instance
+                _examResultService
                     .positionText(
               result.position,
             ),

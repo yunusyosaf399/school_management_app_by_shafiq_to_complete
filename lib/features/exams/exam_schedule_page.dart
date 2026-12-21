@@ -20,6 +20,8 @@ class ExamSchedulePage extends StatefulWidget {
 
 class _ExamSchedulePageState
     extends State<ExamSchedulePage> {
+  final _examService = ExamService.instance;
+  final _examScheduleService = ExamScheduleService.instance;
   bool loading = true;
   bool saving = false;
   bool exporting = false;
@@ -68,9 +70,9 @@ class _ExamSchedulePageState
     }
 
     try {
-      await ExamService.instance.initialize();
+      await _examService.initialize();
 
-      await ExamScheduleService.instance
+      await _examScheduleService
           .initialize();
 
       int? academicYearId =
@@ -78,7 +80,7 @@ class _ExamSchedulePageState
 
       if (academicYearId == null) {
         final activeYear =
-            await ExamService.instance
+            await _examService
                 .getActiveAcademicYear();
 
         academicYearId =
@@ -93,7 +95,7 @@ class _ExamSchedulePageState
       await _loadAcademicYearText();
 
       final loadedClasses =
-          await ExamScheduleService.instance
+          await _examScheduleService
               .getClasses();
 
       List<Map<String, Object?>> loadedTerms =
@@ -101,7 +103,7 @@ class _ExamSchedulePageState
 
       if (academicYearId != null) {
         loadedTerms =
-            await ExamService.instance
+            await _examService
                 .getTerms(
           academicYearId:
               academicYearId,
@@ -171,7 +173,7 @@ class _ExamSchedulePageState
     }
 
     final years =
-        await ExamService.instance
+        await _examService
             .getAcademicYears();
 
     for (final year in years) {
@@ -210,7 +212,7 @@ class _ExamSchedulePageState
     }
 
     final existingSchedules =
-        await ExamScheduleService.instance
+        await _examScheduleService
             .getSchedules(
       termId:
           termId,
@@ -235,7 +237,7 @@ class _ExamSchedulePageState
               '';
 
       final subjects =
-          await ExamScheduleService.instance
+          await _examScheduleService
               .getSubjectsForClass(
         classId,
       );
@@ -443,7 +445,7 @@ class _ExamSchedulePageState
         }
 
         final savedId =
-            await ExamScheduleService.instance
+            await _examScheduleService
                 .saveSchedule(
           scheduleId:
               draft.scheduleId,

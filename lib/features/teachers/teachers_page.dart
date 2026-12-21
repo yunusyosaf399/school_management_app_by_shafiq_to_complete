@@ -11,6 +11,7 @@ class TeachersPage extends StatefulWidget {
 }
 
 class _TeachersPageState extends State<TeachersPage> {
+  final _workspace = AppDatabase.instance;
   final searchController = TextEditingController();
 
   List<Map<String, Object?>> teachers = [];
@@ -50,7 +51,7 @@ class _TeachersPageState extends State<TeachersPage> {
 
     try {
       final result =
-          await AppDatabase.instance.getTeachers(
+          await _workspace.getTeachers(
         search: searchController.text,
       );
 
@@ -90,7 +91,7 @@ class _TeachersPageState extends State<TeachersPage> {
     if (result == null) return;
 
     try {
-      await AppDatabase.instance.addTeacher(
+      await _workspace.addTeacher(
         employeeNo: result.employeeNo,
         firstName: result.firstName,
         lastName: result.lastName,
@@ -186,7 +187,7 @@ class _TeachersPageState extends State<TeachersPage> {
     if (result == null) return;
 
     try {
-      await AppDatabase.instance.updateTeacher(
+      await _workspace.updateTeacher(
         teacherId: teacher['id'] as int,
         employeeNo: result.employeeNo,
         firstName: result.firstName,
@@ -315,7 +316,7 @@ class _TeachersPageState extends State<TeachersPage> {
     if (confirmed != true) return;
 
     try {
-      await AppDatabase.instance.deleteTeacher(
+      await _workspace.deleteTeacher(
         teacher['id'] as int,
       );
 
@@ -695,6 +696,7 @@ class TeacherFormDialog extends StatefulWidget {
 
 class _TeacherFormDialogState
     extends State<TeacherFormDialog> {
+  final _workspace = AppDatabase.instance;
   final formKey =
       GlobalKey<FormState>();
 
@@ -933,7 +935,7 @@ class _TeacherFormDialogState
   Future<void> loadClasses() async {
     try {
       final result =
-          await AppDatabase.instance.getClasses();
+          await _workspace.getClasses();
 
       final options = result
           .map(
@@ -990,7 +992,7 @@ class _TeacherFormDialogState
     });
 
     final result =
-        await AppDatabase.instance
+        await _workspace
             .getSectionsForClass(
       classId,
     );

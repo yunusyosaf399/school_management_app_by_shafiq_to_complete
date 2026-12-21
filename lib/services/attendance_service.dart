@@ -4,10 +4,16 @@ import 'package:uuid/uuid.dart';
 import '../database/app_database.dart';
 
 class AttendanceService {
-  AttendanceService._();
+  AttendanceService._(this._appDatabase);
 
-  static final AttendanceService instance =
-      AttendanceService._();
+  static final _instances = Expando<AttendanceService>();
+
+  static AttendanceService get instance {
+    final app = AppDatabase.instance;
+    return _instances[app] ??= AttendanceService._(app);
+  }
+
+  final AppDatabase _appDatabase;
 
   static const Uuid _uuid = Uuid();
 
@@ -40,10 +46,10 @@ class AttendanceService {
     int? sectionId,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -156,10 +162,10 @@ class AttendanceService {
     required DateTime date,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -230,10 +236,10 @@ class AttendanceService {
     Map<int, String>? remarks,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -420,7 +426,7 @@ class AttendanceService {
     required DateTime date,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final attendanceDate =
         formatDate(date);
@@ -561,10 +567,10 @@ class AttendanceService {
     int? studentId,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
