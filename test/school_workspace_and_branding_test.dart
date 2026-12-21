@@ -102,7 +102,7 @@ void main() {
       expect(branding.logo, isNotNull);
       final document = pw.Document();
       document.addPage(pw.Page(build: (_) => branding.header()));
-      expect(latin1.decode(await document.save()), contains('/Subtype /Image'));
+      expect(latin1.decode(await document.save()), matches(RegExp(r'/Subtype\s*/Image\b')));
       expect(
         SchoolPdfBranding.fromRow({'logo_base64': 'invalid-base64'}).logo,
         isNull,
