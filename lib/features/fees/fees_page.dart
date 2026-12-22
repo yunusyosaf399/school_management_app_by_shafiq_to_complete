@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 import '../../services/fee_receipt_pdf_service.dart';
 import '../../services/fee_service.dart';
+import '../../services/fee_slip_pdf.dart';
+import '../../services/fee_slip_service.dart';
 
 class FeesPage extends StatefulWidget {
   const FeesPage({
@@ -43,6 +46,7 @@ class _FeesPageState extends State<FeesPage> {
   bool loading = true;
   bool loadingRecords = false;
   bool generatingFees = false;
+  bool preparingSlip = false;
 
   @override
   void initState() {
@@ -715,6 +719,78 @@ class _FeesPageState extends State<FeesPage> {
   // DOWNLOAD RECEIPT PDF
   // =====================================================
 
+  Future<void> _openMonthlyFeeSlip() async {
+    final through = DateTime(selectedYear, selectedMonth);
+    setState(() => preparingSlip = true);
+    try {
+      final students = await _workspace.getStudents();
+      if (!mounted) return;
+      if (students.isEmpty) {
+        _showMessage('Add a student before creating a fee slip.');
+        return;
+      }
+      var search = '';
+      final studentId = await showDialog<int>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, update) {
+            final matching = students.where((student) {
+              final searchable = [_studentName(student), student['admission_no'],
+                student['class_name'], student['section']].join(' ').toLowerCase();
+              return searchable.contains(search);
+            }).toList();
+            return AlertDialog(
+              title: const Text('Monthly fee slip'),
+              content: SizedBox(width: 420, height: 340, child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Billed through ${FeeSlipPdf.monthLabel(through)}'),
+                  const SizedBox(height: 8),
+                  TextField(
+                    onChanged: (value) => update(() => search = value.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      labelText: 'Search name or admission number',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(child: matching.isEmpty
+                    ? const Center(child: Text('No matching students.'))
+                    : ListView.builder(
+                      itemCount: matching.length,
+                      itemBuilder: (context, index) {
+                        final student = matching[index];
+                        return ListTile(
+                          title: Text(_studentName(student)),
+                          subtitle: Text("${student['admission_no']} | ${student['class_name']}"),
+                          onTap: () => Navigator.pop(context, student['id'] as int),
+                        );
+                      },
+                    )),
+                ],
+              )),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              ],
+            );
+          },
+        ),
+      );
+      if (!mounted || studentId == null) return;
+      final slip = await FeeSlipService(_workspace).load(studentId: studentId, through: through);
+      final pdf = await FeeSlipPdf.build(slip);
+      if (!mounted) return;
+      await Printing.layoutPdf(
+        name: 'Monthly fee slip - ${slip.student['admission_no']} - ${FeeSlipPdf.monthLabel(through)}',
+        onLayout: (_) => pdf,
+      );
+    } catch (e) {
+      if (mounted) _showMessage('Could not generate the fee slip: $e');
+    } finally {
+      if (mounted) setState(() => preparingSlip = false);
+    }
+  }
+
   Future<void> _downloadReceipt(
     int paymentId,
   ) async {
@@ -1183,6 +1259,12 @@ class _FeesPageState extends State<FeesPage> {
               ],
             ),
           ),
+          OutlinedButton.icon(
+            onPressed: loading || preparingSlip ? null : _openMonthlyFeeSlip,
+            icon: const Icon(Icons.print_outlined),
+            label: Text(preparingSlip ? 'Preparing slip...' : 'Monthly Fee Slip'),
+          ),
+          const SizedBox(width: 10),
           OutlinedButton.icon(
             onPressed:
                 selectedClassId == null

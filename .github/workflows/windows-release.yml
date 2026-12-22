@@ -21,7 +21,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Test transport fees, school workspaces and desktop layouts
-        run: flutter test test/transport_fee_service_test.dart test/demo_and_layout_test.dart test/school_workspace_and_branding_test.dart
+        run: flutter test test/transport_fee_service_test.dart test/demo_and_layout_test.dart test/school_workspace_and_branding_test.dart test/fee_slip_test.dart
       - name: Build Windows x64 release
         run: flutter build windows --release
       - name: Prepare and verify Windows package
