@@ -115,7 +115,7 @@ class AppDatabase {
     return factory.openDatabase(
       databasePath,
       options: OpenDatabaseOptions(
-        version: 10,
+        version: 11,
         onCreate: _createDatabase,
         onUpgrade: _upgradeDatabase,
       ),
@@ -140,6 +140,7 @@ class AppDatabase {
         address TEXT,
         phone TEXT,
         email TEXT,
+        logo_base64 TEXT,
 
         sync_status TEXT NOT NULL DEFAULT 'pending',
         last_synced_at TEXT,
@@ -352,7 +353,8 @@ class AppDatabase {
       await _createAttendanceTable(db);
     }
 
-    if (oldVersion < 10) {
+    // Databases created directly at version 10 may still lack this column.
+    if (oldVersion < 11) {
       await _addColumnIfMissing(db, 'schools', 'logo_base64', 'logo_base64 TEXT');
     }
   }

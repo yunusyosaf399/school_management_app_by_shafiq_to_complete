@@ -134,6 +134,7 @@ class _StartupPageState extends State<StartupPage> {
       busy = true;
       error = null;
     });
+    var openingWorkspace = false;
     try {
       final owner = (await client.auth.getUser()).user;
       if (!mounted || client.auth.currentSession?.user.id != widget.userId)
@@ -154,6 +155,7 @@ class _StartupPageState extends State<StartupPage> {
       }
 
       if (!mounted || client.auth.currentSession?.user.id != owner.id) return;
+      openingWorkspace = true;
       final workspace = await account.openWorkspace(owner, cloud);
       if (!mounted || client.auth.currentSession?.user.id != owner.id) return;
       AppDatabase.setActive(workspace);
@@ -163,9 +165,15 @@ class _StartupPageState extends State<StartupPage> {
       if (mounted) setState(() => error = e.message);
     } catch (e) {
       if (mounted) {
-        setState(
-          () => error = e is StateError ? e.message.toString() : 'Could not open your school. Check your connection and try again.',
-        );
+        setState(() {
+          if (e is StateError) {
+            error = e.message.toString();
+          } else if (openingWorkspace) {
+            error = 'Signed in, but the school database could not be opened on this device.';
+          } else {
+            error = 'Could not retrieve school details from Supabase. Try again.';
+          }
+        });
       }
     } finally {
       if (mounted) setState(() => busy = false);

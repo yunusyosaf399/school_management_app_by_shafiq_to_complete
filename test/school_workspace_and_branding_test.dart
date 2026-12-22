@@ -3,10 +3,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:school_management/core/school_profile.dart';
 import 'package:school_management/database/app_database.dart';
 import 'package:school_management/services/school_pdf_branding.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _TestPaths extends PathProviderPlatform {
   _TestPaths(this.path);
@@ -61,6 +64,13 @@ void main() {
       addTearDown(otherDb.close);
       expect(await other.getSchoolSyncId(), isNull);
       await seed(other, otherId, 'Other school');
+      final logo = base64Encode(_samplePng());
+      await other.cacheSchoolProfile(
+        otherId,
+        SchoolProfile(name: 'Other school', address: 'School Road', logo: logo),
+      );
+      expect((await other.getSchoolForSync())?['logo_base64'], logo);
+      expect((await other.getSchoolForSync())?['address'], 'School Road');
 
       final recovered = await AppDatabase.forOwnedSchool(legacyId);
       expect(recovered, same(legacy));
@@ -83,6 +93,69 @@ void main() {
       expect(await AppDatabase.instance.getSchoolSyncId(), legacyId);
     },
   );
+
+  for (final fixture in [
+    (version: 9, hasLogo: false, suffix: '91'),
+    (version: 10, hasLogo: false, suffix: '01'),
+    (version: 10, hasLogo: true, suffix: '02'),
+  ]) {
+    test(
+      'opens version ${fixture.version} with logo column: ${fixture.hasLogo}',
+      () async {
+        final directory = await Directory.systemTemp.createTemp('school_schema_');
+        final paths = PathProviderPlatform.instance;
+        PathProviderPlatform.instance = _TestPaths(directory.path);
+        addTearDown(() async {
+          PathProviderPlatform.instance = paths;
+          await directory.delete(recursive: true);
+        });
+
+        sqfliteFfiInit();
+        final id = '7fba5916-06f2-40df-aa2e-204e1d3371${fixture.suffix}';
+        final file = p.join(directory.path, 'school_$id.db');
+        final logo = base64Encode(_samplePng());
+        final old = await databaseFactoryFfi.openDatabase(
+          file,
+          options: OpenDatabaseOptions(
+            version: fixture.version,
+            onCreate: (db, _) async {
+              await db.execute('''
+                CREATE TABLE schools (
+                  id INTEGER PRIMARY KEY, sync_id TEXT NOT NULL UNIQUE,
+                  school_name TEXT NOT NULL, address TEXT, phone TEXT,
+                  email TEXT, deleted_at TEXT
+                  ${fixture.hasLogo ? ', logo_base64 TEXT' : ''}
+                )
+              ''');
+              await db.insert('schools', {
+                'id': 7,
+                'sync_id': id,
+                'school_name': 'Registered school',
+                if (fixture.hasLogo) 'logo_base64': logo,
+              });
+              await db.execute('CREATE TABLE fee_payments (amount INTEGER)');
+              await db.insert('fee_payments', {'amount': 1200});
+            },
+          ),
+        );
+        await old.close();
+
+        final workspace = await AppDatabase.forOwnedSchool(id);
+        final db = await workspace.database;
+        addTearDown(db.close);
+        expect(await db.getVersion(), 11);
+        final saved = await workspace.getSchoolForSync();
+        expect(saved?['id'], 7);
+        expect(saved?['logo_base64'], fixture.hasLogo ? logo : null);
+        await workspace.cacheSchoolProfile(
+          id,
+          SchoolProfile(name: 'Registered school', logo: logo),
+        );
+        expect((await workspace.getSchoolForSync())?['logo_base64'], logo);
+        expect((await db.query('fee_payments')).single['amount'], 1200);
+      },
+    );
+  }
 
   test(
     'school branding embeds the stored logo and omits malformed logos',
