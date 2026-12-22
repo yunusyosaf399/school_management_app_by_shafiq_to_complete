@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 import '../../services/attendance_pdf_service.dart';
@@ -18,6 +19,8 @@ class AttendancePage extends StatefulWidget {
 }
 
 class _AttendancePageState extends State<AttendancePage> {
+  final _workspace = AppDatabase.instance;
+  final _attendanceService = AttendanceService.instance;
   List<Map<String, Object?>> classes = [];
   List<Map<String, Object?>> sections = [];
   List<Map<String, Object?>> students = [];
@@ -55,7 +58,7 @@ class _AttendancePageState extends State<AttendancePage> {
   Future<void> _loadClasses() async {
     try {
       final result =
-          await AppDatabase.instance.getClasses();
+          await _workspace.getClasses();
 
       if (!mounted) return;
 
@@ -103,7 +106,7 @@ class _AttendancePageState extends State<AttendancePage> {
 
     try {
       final result =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -139,7 +142,7 @@ class _AttendancePageState extends State<AttendancePage> {
 
     try {
       final loadedStudents =
-          await AttendanceService.instance
+          await _attendanceService
               .getStudentsForAttendance(
         classId: classId,
         sectionId:
@@ -149,7 +152,7 @@ class _AttendancePageState extends State<AttendancePage> {
       );
 
       final existingAttendance =
-          await AttendanceService.instance
+          await _attendanceService
               .getAttendanceForDate(
         classId: classId,
         sectionId:
@@ -338,7 +341,7 @@ class _AttendancePageState extends State<AttendancePage> {
             entry.value.text.trim();
       }
 
-      await AttendanceService.instance
+      await _attendanceService
           .saveAttendance(
         classId: classId,
         sectionId:
@@ -610,6 +613,24 @@ class _AttendancePageState extends State<AttendancePage> {
   Widget build(
     BuildContext context,
   ) {
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(), const SizedBox(height: 12),
+        if (loading) const Center(child: CircularProgressIndicator())
+        else if (classes.isEmpty) _buildEmptyClasses()
+        else ...[
+          _buildFilters(), const SizedBox(height: 12), _buildSummary(),
+          const SizedBox(height: 12),
+          if (loadingStudents) const Center(child: CircularProgressIndicator())
+          else if (students.isEmpty) const Text('No students found for this class or section.')
+          else ...[
+            for (var index = 0; index < students.length; index++)
+              Card(child: _buildStudentRow(students[index], index)),
+            FilledButton.icon(onPressed: saving ? null : _saveAttendance, icon: const Icon(Icons.save_outlined), label: const Text('Save Attendance')),
+          ],
+        ],
+      ]);
+    }
     return Container(
       color: const Color(
         0xFFF5F7FB,
@@ -650,7 +671,7 @@ class _AttendancePageState extends State<AttendancePage> {
         28,
         18,
       ),
-      child: Row(
+      child: AdaptiveRow(breakpoint: 950,
         crossAxisAlignment:
             CrossAxisAlignment.center,
         children: [
@@ -1444,7 +1465,7 @@ class _AttendancePageState extends State<AttendancePage> {
         horizontal: 16,
         vertical: 10,
       ),
-      child: Row(
+      child: AdaptiveRow(breakpoint: 720,
         children: [
           SizedBox(
             width: 50,

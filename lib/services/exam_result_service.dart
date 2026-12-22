@@ -1,10 +1,16 @@
 import '../database/app_database.dart';
 
 class ExamResultService {
-  ExamResultService._();
+  ExamResultService._(this._appDatabase);
 
-  static final ExamResultService instance =
-      ExamResultService._();
+  static final _instances = Expando<ExamResultService>();
+
+  static ExamResultService get instance {
+    final app = AppDatabase.instance;
+    return _instances[app] ??= ExamResultService._(app);
+  }
+
+  final AppDatabase _appDatabase;
 
   // =====================================================
   // GET CLASSES
@@ -13,10 +19,10 @@ class ExamResultService {
   Future<List<Map<String, Object?>>>
       getClasses() async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance.getSchoolId();
+        await _appDatabase.getSchoolId();
 
     if (schoolId == null) {
       return [];
@@ -45,7 +51,7 @@ class ExamResultService {
     int classId,
   ) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.query(
       'class_sections',
@@ -69,7 +75,7 @@ class ExamResultService {
     int termId,
   ) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.query(
@@ -102,10 +108,10 @@ class ExamResultService {
     int? sectionId,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance.getSchoolId();
+        await _appDatabase.getSchoolId();
 
     if (schoolId == null) {
       return [];
@@ -216,7 +222,7 @@ class ExamResultService {
     required int classId,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.rawQuery(
       '''
@@ -353,7 +359,7 @@ class ExamResultService {
     required int studentId,
   }) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final subjectResults =
         <StudentSubjectResult>[];
@@ -687,7 +693,7 @@ class ExamResultService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.query(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_award_list_pdf_service.dart';
 import '../../services/exam_result_service.dart';
@@ -19,6 +20,8 @@ class ExamAwardListPage extends StatefulWidget {
 
 class _ExamAwardListPageState
     extends State<ExamAwardListPage> {
+  final _examService = ExamService.instance;
+  final _examResultService = ExamResultService.instance;
   bool loading = true;
   bool loadingResults = false;
   bool savingPdf = false;
@@ -67,14 +70,14 @@ class _ExamAwardListPageState
     }
 
     try {
-      await ExamService.instance.initialize();
+      await _examService.initialize();
 
       int? academicYearId =
           widget.academicYearId;
 
       if (academicYearId == null) {
         final activeYear =
-            await ExamService.instance
+            await _examService
                 .getActiveAcademicYear();
 
         academicYearId =
@@ -89,7 +92,7 @@ class _ExamAwardListPageState
       await _loadAcademicYearText();
 
       final loadedClasses =
-          await ExamResultService.instance
+          await _examResultService
               .getClasses();
 
       List<Map<String, Object?>> loadedTerms =
@@ -97,7 +100,7 @@ class _ExamAwardListPageState
 
       if (academicYearId != null) {
         loadedTerms =
-            await ExamService.instance
+            await _examService
                 .getTerms(
           academicYearId:
               academicYearId,
@@ -163,7 +166,7 @@ class _ExamAwardListPageState
     }
 
     final years =
-        await ExamService.instance
+        await _examService
             .getAcademicYears();
 
     for (final year in years) {
@@ -198,7 +201,7 @@ class _ExamAwardListPageState
     }
 
     sections =
-        await ExamResultService.instance
+        await _examResultService
             .getSectionsForClass(
       classId,
     );
@@ -246,7 +249,7 @@ class _ExamAwardListPageState
 
     try {
       final loadedResults =
-          await ExamResultService.instance
+          await _examResultService
               .getClassTermResults(
         termId:
             termId,
@@ -476,6 +479,13 @@ class _ExamAwardListPageState
       );
     }
 
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(), const SizedBox(height: 8), _buildFilters(), const SizedBox(height: 8),
+        if (results.isNotEmpty) _buildTopThree(), const SizedBox(height: 8),
+        SizedBox(height: 520, child: loadingResults ? const Center(child: CircularProgressIndicator()) : results.isEmpty ? _buildEmptyState() : _buildAwardTable()),
+      ]);
+    }
     return Container(
       color:
           const Color(
@@ -526,7 +536,7 @@ class _ExamAwardListPageState
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(breakpoint: 950,
         children: [
           const Expanded(
             child:
@@ -986,7 +996,7 @@ class _ExamAwardListPageState
                   result:
                       result,
                   positionText:
-                      ExamResultService.instance
+                      _examResultService
                           .positionText(
                     result.position,
                   ),
@@ -1231,7 +1241,7 @@ class _ExamAwardListPageState
                 ),
 
               Text(
-                ExamResultService.instance
+                _examResultService
                     .positionText(
                   result.position,
                 ),

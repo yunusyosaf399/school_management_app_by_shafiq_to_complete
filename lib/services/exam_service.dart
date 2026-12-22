@@ -4,10 +4,16 @@ import 'package:uuid/uuid.dart';
 import '../database/app_database.dart';
 
 class ExamService {
-  ExamService._();
+  ExamService._(this._appDatabase);
 
-  static final ExamService instance =
-      ExamService._();
+  static final _instances = Expando<ExamService>();
+
+  static ExamService get instance {
+    final app = AppDatabase.instance;
+    return _instances[app] ??= ExamService._(app);
+  }
+
+  final AppDatabase _appDatabase;
 
   static const Uuid _uuid = Uuid();
 
@@ -23,7 +29,7 @@ class ExamService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     await _createExamTermsTable(
       db,
@@ -134,10 +140,10 @@ class ExamService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -164,10 +170,10 @@ class ExamService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -218,10 +224,10 @@ class ExamService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -309,10 +315,10 @@ class ExamService {
     );
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -346,7 +352,7 @@ class ExamService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final result =
         await db.query(
@@ -409,7 +415,7 @@ class ExamService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     await db.update(
       'exam_terms',
@@ -454,7 +460,7 @@ class ExamService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     await db.update(
       'exam_terms',
@@ -485,7 +491,7 @@ class ExamService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     await db.update(
       'exam_terms',
@@ -515,10 +521,10 @@ class ExamService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {

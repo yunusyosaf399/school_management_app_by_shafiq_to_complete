@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 
@@ -10,6 +11,7 @@ class SubjectsPage extends StatefulWidget {
 }
 
 class _SubjectsPageState extends State<SubjectsPage> {
+  final _workspace = AppDatabase.instance;
   final searchController = TextEditingController();
 
   List<Map<String, Object?>> subjects = [];
@@ -34,7 +36,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
     });
 
     try {
-      final result = await AppDatabase.instance.getSubjects(
+      final result = await _workspace.getSubjects(
         search: searchController.text,
       );
 
@@ -73,7 +75,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
     if (result == null) return;
 
     try {
-      await AppDatabase.instance.addSubject(
+      await _workspace.addSubject(
         subjectName: result.subjectName,
         subjectCode: result.subjectCode,
       );
@@ -124,7 +126,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
     if (result == null) return;
 
     try {
-      await AppDatabase.instance.updateSubject(
+      await _workspace.updateSubject(
         subjectId: subject['id'] as int,
         subjectName: result.subjectName,
         subjectCode: result.subjectCode,
@@ -214,7 +216,7 @@ class _SubjectsPageState extends State<SubjectsPage> {
     if (confirmed != true) return;
 
     try {
-      await AppDatabase.instance.deleteSubject(
+      await _workspace.deleteSubject(
         subject['id'] as int,
       );
 
@@ -283,42 +285,13 @@ class _SubjectsPageState extends State<SubjectsPage> {
               28,
               18,
             ),
-            child: Row(
-              children: [
-                const Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Subjects',
-                      style: TextStyle(
-                        fontSize: 25,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'Manage subjects and assign them to classes',
-                      style: TextStyle(
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-
-                const Spacer(),
-
-                FilledButton.icon(
-                  onPressed: addSubject,
-                  icon: const Icon(
-                    Icons.add_rounded,
-                  ),
-                  label: const Text(
-                    'Add Subject',
-                  ),
-                ),
-              ],
-            ),
+            child: AdaptiveRow(children: [
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Subjects', style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4), Text('Manage subjects and assign them to classes', style: TextStyle(color: Colors.grey)),
+                ])),
+                FilledButton.icon(onPressed: addSubject, icon: const Icon(Icons.add_rounded), label: const Text('Add Subject')),
+              ]),
           ),
 
           // =================================================
@@ -493,7 +466,7 @@ class _SubjectCard extends StatelessWidget {
         borderRadius:
             BorderRadius.circular(14),
       ),
-      child: Row(
+      child: AdaptiveRow(breakpoint: 760,
         children: [
           const CircleAvatar(
             radius: 25,
@@ -864,6 +837,7 @@ class SubjectClassAssignmentDialog
 class _SubjectClassAssignmentDialogState
     extends State<
         SubjectClassAssignmentDialog> {
+  final _workspace = AppDatabase.instance;
   List<Map<String, Object?>>
       classes = [];
 
@@ -886,11 +860,11 @@ class _SubjectClassAssignmentDialogState
   Future<void> loadData() async {
     try {
       final allClasses =
-          await AppDatabase.instance
+          await _workspace
               .getClasses();
 
       final assignedClasses =
-          await AppDatabase.instance
+          await _workspace
               .getClassesForSubject(
         widget.subjectId,
       );
@@ -956,7 +930,7 @@ class _SubjectClassAssignmentDialogState
 
       for (final classId
           in classesToAdd) {
-        await AppDatabase.instance
+        await _workspace
             .assignSubjectToClass(
           classId: classId,
           subjectId: widget.subjectId,
@@ -965,7 +939,7 @@ class _SubjectClassAssignmentDialogState
 
       for (final classId
           in classesToRemove) {
-        await AppDatabase.instance
+        await _workspace
             .removeSubjectFromClass(
           classId: classId,
           subjectId: widget.subjectId,

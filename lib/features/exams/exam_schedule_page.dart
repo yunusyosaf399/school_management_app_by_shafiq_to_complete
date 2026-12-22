@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_schedule_pdf_service.dart';
 import '../../services/exam_schedule_service.dart';
@@ -19,6 +20,8 @@ class ExamSchedulePage extends StatefulWidget {
 
 class _ExamSchedulePageState
     extends State<ExamSchedulePage> {
+  final _examService = ExamService.instance;
+  final _examScheduleService = ExamScheduleService.instance;
   bool loading = true;
   bool saving = false;
   bool exporting = false;
@@ -67,9 +70,9 @@ class _ExamSchedulePageState
     }
 
     try {
-      await ExamService.instance.initialize();
+      await _examService.initialize();
 
-      await ExamScheduleService.instance
+      await _examScheduleService
           .initialize();
 
       int? academicYearId =
@@ -77,7 +80,7 @@ class _ExamSchedulePageState
 
       if (academicYearId == null) {
         final activeYear =
-            await ExamService.instance
+            await _examService
                 .getActiveAcademicYear();
 
         academicYearId =
@@ -92,7 +95,7 @@ class _ExamSchedulePageState
       await _loadAcademicYearText();
 
       final loadedClasses =
-          await ExamScheduleService.instance
+          await _examScheduleService
               .getClasses();
 
       List<Map<String, Object?>> loadedTerms =
@@ -100,7 +103,7 @@ class _ExamSchedulePageState
 
       if (academicYearId != null) {
         loadedTerms =
-            await ExamService.instance
+            await _examService
                 .getTerms(
           academicYearId:
               academicYearId,
@@ -170,7 +173,7 @@ class _ExamSchedulePageState
     }
 
     final years =
-        await ExamService.instance
+        await _examService
             .getAcademicYears();
 
     for (final year in years) {
@@ -209,7 +212,7 @@ class _ExamSchedulePageState
     }
 
     final existingSchedules =
-        await ExamScheduleService.instance
+        await _examScheduleService
             .getSchedules(
       termId:
           termId,
@@ -234,7 +237,7 @@ class _ExamSchedulePageState
               '';
 
       final subjects =
-          await ExamScheduleService.instance
+          await _examScheduleService
               .getSubjectsForClass(
         classId,
       );
@@ -442,7 +445,7 @@ class _ExamSchedulePageState
         }
 
         final savedId =
-            await ExamScheduleService.instance
+            await _examScheduleService
                 .saveSchedule(
           scheduleId:
               draft.scheduleId,
@@ -852,6 +855,7 @@ class _ExamSchedulePageState
       );
     }
 
+    if (MediaQuery.sizeOf(context).width < 900) return _buildContent();
     return Container(
       color:
           const Color(
@@ -902,7 +906,7 @@ class _ExamSchedulePageState
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(breakpoint: 950,
         children: [
           const Expanded(
             child:
@@ -1031,6 +1035,7 @@ class _ExamSchedulePageState
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
+          if (MediaQuery.sizeOf(context).width < 900) _buildHeader(),
           _buildFilters(),
 
           const SizedBox(
@@ -1083,7 +1088,7 @@ class _ExamSchedulePageState
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(breakpoint: 950,
         children: [
           SizedBox(
             width:
@@ -1288,7 +1293,7 @@ class _ExamSchedulePageState
             .toSet()
             .length;
 
-    return Row(
+    return AdaptiveRow(breakpoint: 950,
       children: [
         Expanded(
           child:
@@ -2321,7 +2326,7 @@ class _ScheduleEditDialogState
               mainAxisSize:
                   MainAxisSize.min,
               children: [
-                Row(
+                AdaptiveRow(
                   children: [
                     Expanded(
                       child:
@@ -2400,7 +2405,7 @@ class _ScheduleEditDialogState
                       14,
                 ),
 
-                Row(
+                AdaptiveRow(
                   children: [
                     Expanded(
                       child:
@@ -2777,7 +2782,7 @@ class _ClassDefaultsDialogState
                   18,
             ),
 
-            Row(
+            AdaptiveRow(
               children: [
                 Expanded(
                   child:
@@ -2831,7 +2836,7 @@ class _ClassDefaultsDialogState
                   14,
             ),
 
-            Row(
+            AdaptiveRow(
               children: [
                 Expanded(
                   child:
@@ -3059,7 +3064,7 @@ class _SummaryCard
         ),
       ),
       child:
-          Row(
+          AdaptiveRow(
         children: [
           CircleAvatar(
             backgroundColor:

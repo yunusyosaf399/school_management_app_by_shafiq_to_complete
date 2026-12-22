@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../services/exam_service.dart';
 
+import 'annual_result_page.dart';
 import 'exam_award_list_page.dart';
 import 'exam_marks_page.dart';
 import 'exam_result_page.dart';
@@ -19,6 +21,7 @@ class ExamPage extends StatefulWidget {
 
 class _ExamPageState
     extends State<ExamPage> {
+  final _examService = ExamService.instance;
   bool loading = true;
 
   int selectedTab = 0;
@@ -80,16 +83,16 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance.initialize();
+      await _examService.initialize();
 
       final years =
-          await ExamService.instance
+          await _examService
               .getAcademicYears();
 
       academicYears = years;
 
       final activeYear =
-          await ExamService.instance
+          await _examService
               .getActiveAcademicYear();
 
       selectedAcademicYearId =
@@ -106,7 +109,7 @@ class _ExamPageState
       }
 
       if (selectedAcademicYearId != null) {
-        await ExamService.instance
+        await _examService
             .ensureThreeTerms(
           academicYearId:
               selectedAcademicYearId!,
@@ -151,7 +154,7 @@ class _ExamPageState
     }
 
     final result =
-        await ExamService.instance
+        await _examService
             .getTerms(
       academicYearId:
           academicYearId,
@@ -182,7 +185,7 @@ class _ExamPageState
     });
 
     try {
-      await ExamService.instance
+      await _examService
           .ensureThreeTerms(
         academicYearId:
             value,
@@ -276,8 +279,7 @@ class _ExamPageState
           ),
         ),
       ),
-      child:
-          Row(
+      child: AdaptiveRow(
         children: [
           const Expanded(
             child:
@@ -320,6 +322,7 @@ class _ExamPageState
               child:
                   DropdownButtonFormField<
                       int>(
+              isExpanded: true,
                 key:
                     ValueKey(
                   'exam-academic-year-$selectedAcademicYearId',
@@ -530,14 +533,7 @@ class _ExamPageState
         );
 
       case 5:
-        return const _ComingSoonPage(
-          title:
-              'Annual Result',
-          description:
-              'Combine the 1st, 2nd and 3rd term results using the configured annual weights.',
-          icon:
-              Icons.workspace_premium_outlined,
-        );
+        return AnnualResultPage(academicYearId: selectedAcademicYearId);
 
       default:
         return _buildExamSetup();
@@ -829,7 +825,7 @@ class _ExamPageState
       child:
           Column(
         children: [
-          Row(
+          AdaptiveRow(
             children: [
               Container(
                 width:
@@ -869,7 +865,7 @@ class _ExamPageState
                   crossAxisAlignment:
                       CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    AdaptiveRow(
                       children: [
                         Text(
                           termName,
@@ -1002,7 +998,7 @@ class _ExamPageState
                 16,
           ),
 
-          Row(
+          AdaptiveRow(
             children: [
               OutlinedButton.icon(
                 onPressed:
@@ -1308,6 +1304,7 @@ class _ExamPageState
 
                     DropdownButtonFormField<
                         String>(
+              isExpanded: true,
                       initialValue:
                           status,
                       decoration:
@@ -1458,7 +1455,7 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance
+      await _examService
           .updateTerm(
         termId:
             termId,
@@ -1564,7 +1561,7 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance
+      await _examService
           .setMarksLocked(
         termId:
             termId,
@@ -1663,7 +1660,7 @@ class _ExamPageState
     }
 
     try {
-      await ExamService.instance
+      await _examService
           .setResultFinalized(
         termId:
             termId,

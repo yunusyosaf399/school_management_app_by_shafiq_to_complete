@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import 'fee_service.dart';
+import 'school_pdf_branding.dart';
 
 class FeeReceiptPdfService {
   FeeReceiptPdfService._();
@@ -32,27 +33,22 @@ class FeeReceiptPdfService {
       );
     }
 
+    return _buildReceipt(receipt);
+  }
+
+  Future<Uint8List> _buildReceipt(Map<String, Object?> receipt) async {
     final pdf = pw.Document();
 
     final regularFont = pw.Font.helvetica();
     final boldFont = pw.Font.helveticaBold();
 
-    final schoolName = _text(
-      receipt['school_name'],
-      fallback: 'School',
-    );
-
-    final schoolAddress = _text(
-      receipt['school_address'],
-    );
-
-    final schoolPhone = _text(
-      receipt['school_phone'],
-    );
-
-    final schoolEmail = _text(
-      receipt['school_email'],
-    );
+    final branding = SchoolPdfBranding.fromRow({
+      'school_name': receipt['school_name'],
+      'address': receipt['school_address'],
+      'phone': receipt['school_phone'],
+      'email': receipt['school_email'],
+      'logo_base64': receipt['school_logo'],
+    });
 
     final receiptNo = _text(
       receipt['receipt_no'],
@@ -167,110 +163,7 @@ class FeeReceiptPdfService {
               // SCHOOL HEADER
               // ===========================================
 
-              pw.Row(
-                crossAxisAlignment:
-                    pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Container(
-                    width: 52,
-                    height: 52,
-                    alignment:
-                        pw.Alignment.center,
-                    decoration:
-                        pw.BoxDecoration(
-                      border:
-                          pw.Border.all(
-                        width: 1,
-                      ),
-                      borderRadius:
-                          pw.BorderRadius.circular(
-                        6,
-                      ),
-                    ),
-                    child: pw.Text(
-                      'SCHOOL',
-                      textAlign:
-                          pw.TextAlign.center,
-                      style:
-                          pw.TextStyle(
-                        font:
-                            boldFont,
-                        fontSize:
-                            8,
-                      ),
-                    ),
-                  ),
-
-                  pw.SizedBox(
-                    width: 12,
-                  ),
-
-                  pw.Expanded(
-                    child: pw.Column(
-                      crossAxisAlignment:
-                          pw.CrossAxisAlignment.start,
-                      children: [
-                        pw.Text(
-                          schoolName,
-                          style:
-                              pw.TextStyle(
-                            font:
-                                boldFont,
-                            fontSize:
-                                17,
-                          ),
-                        ),
-
-                        if (schoolAddress.isNotEmpty)
-                          pw.Padding(
-                            padding:
-                                const pw.EdgeInsets.only(
-                              top: 3,
-                            ),
-                            child:
-                                pw.Text(
-                              schoolAddress,
-                              style:
-                                  pw.TextStyle(
-                                font:
-                                    regularFont,
-                                fontSize:
-                                    8.5,
-                              ),
-                            ),
-                          ),
-
-                        if (schoolPhone.isNotEmpty ||
-                            schoolEmail.isNotEmpty)
-                          pw.Padding(
-                            padding:
-                                const pw.EdgeInsets.only(
-                              top: 3,
-                            ),
-                            child:
-                                pw.Text(
-                              [
-                                if (schoolPhone.isNotEmpty)
-                                  'Phone: $schoolPhone',
-                                if (schoolEmail.isNotEmpty)
-                                  'Email: $schoolEmail',
-                              ].join(
-                                '   ',
-                              ),
-                              style:
-                                  pw.TextStyle(
-                                font:
-                                    regularFont,
-                                fontSize:
-                                    8,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+              branding.header(),
 
               pw.SizedBox(
                 height: 12,
@@ -761,11 +654,7 @@ class FeeReceiptPdfService {
       );
     }
 
-    final bytes =
-        await generateFeeReceiptPdf(
-      paymentId:
-          paymentId,
-    );
+    final bytes = await _buildReceipt(receipt);
 
     final downloads =
         await getDownloadsDirectory();
@@ -852,11 +741,7 @@ class FeeReceiptPdfService {
       );
     }
 
-    final bytes =
-        await generateFeeReceiptPdf(
-      paymentId:
-          paymentId,
-    );
+    final bytes = await _buildReceipt(receipt);
 
     final receiptNo =
         _safeFileName(

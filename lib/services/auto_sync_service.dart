@@ -63,7 +63,7 @@ class AutoSyncService {
     Future.delayed(
       const Duration(seconds: 3),
       () {
-        syncIfNeeded();
+        if (_started) syncIfNeeded();
       },
     );
 
@@ -85,7 +85,6 @@ class AutoSyncService {
 
     _timer = null;
     _started = false;
-    _running = false;
 
     status.value =
         CloudSyncState.signedOut;
@@ -132,107 +131,69 @@ class AutoSyncService {
   // =====================================================
 
   Future<void> syncIfNeeded() async {
-    if (_running) {
+    if (!_started || _running) return;
+
+    final client = Supabase.instance.client;
+    final owner = client.auth.currentSession?.user.id;
+    if (owner == null) {
+      status.value = CloudSyncState.signedOut;
       return;
     }
-
+    final workspace = AppDatabase.instance;
+    _running = true;
     try {
-      final client =
-          Supabase.instance.client;
+      await workspace.inScope(() => _syncWorkspace(owner));
+    } finally {
+      _running = false;
+    }
+  }
 
-      final session =
-          client.auth.currentSession;
-
-      final pendingBefore =
-          await AppDatabase.instance
-              .getPendingSyncCount();
-
-      pendingCount.value =
-          pendingBefore;
-
-      // No Supabase session.
-      if (session == null) {
-        status.value =
-            CloudSyncState.signedOut;
-
+  Future<void> _syncWorkspace(String owner) async {
+    final client = Supabase.instance.client;
+    bool sameSession() => _started && client.auth.currentUser?.id == owner;
+    try {
+      final app = AppDatabase.instance;
+      final schoolId = await app.getSchoolSyncId();
+      if (schoolId == null || !sameSession()) return;
+      final owned = await client.from('schools').select('id')
+          .eq('id', schoolId).eq('owner_user_id', owner)
+          .isFilter('deleted_at', null).maybeSingle();
+      if (!sameSession()) return;
+      if (owned == null) {
+        status.value = CloudSyncState.unavailable;
         return;
       }
 
-      _running = true;
+      final pendingBefore = await app.getPendingSyncCount();
+      if (!sameSession()) return;
+      pendingCount.value = pendingBefore;
+      status.value = CloudSyncState.syncing;
 
-      status.value =
-          CloudSyncState.syncing;
-
-      bool cloudProblem = false;
-
-      // =================================================
-      // STEP 1:
-      // SQLITE -> SUPABASE
-      // =================================================
-
+      var cloudProblem = false;
       if (pendingBefore > 0) {
         try {
-          final pushResult =
-              await SyncService.instance
-                  .syncNow();
-
-          if (pushResult.failedCount > 0) {
-            cloudProblem = true;
-          }
+          final result = await SyncService.instance.syncNow();
+          cloudProblem = result.failedCount > 0;
         } catch (_) {
           cloudProblem = true;
         }
       }
 
-      // =================================================
-      // STEP 2:
-      // SUPABASE -> SQLITE
-      // =================================================
-
+      if (!sameSession()) return;
       try {
-        final pullResult =
-            await PullSyncService.instance
-                .pullNow();
-
-        if (pullResult.failedCount > 0) {
-          cloudProblem = true;
-        }
+        final result = await PullSyncService.instance.pullNow();
+        cloudProblem = cloudProblem || result.failedCount > 0;
       } catch (_) {
         cloudProblem = true;
       }
 
-      // =================================================
-      // FINAL STATUS
-      // =================================================
-
-      final pendingAfter =
-          await AppDatabase.instance
-              .getPendingSyncCount();
-
-      pendingCount.value =
-          pendingAfter;
-
-      if (cloudProblem) {
-        status.value =
-            CloudSyncState.unavailable;
-      } else if (pendingAfter > 0) {
-        status.value =
-            CloudSyncState.pending;
-      } else {
-        status.value =
-            CloudSyncState.synced;
-      }
+      final pendingAfter = await app.getPendingSyncCount();
+      if (!sameSession()) return;
+      pendingCount.value = pendingAfter;
+      status.value = cloudProblem ? CloudSyncState.unavailable
+          : pendingAfter > 0 ? CloudSyncState.pending : CloudSyncState.synced;
     } catch (_) {
-      status.value =
-          CloudSyncState.unavailable;
-
-      try {
-        await refreshPendingCount();
-      } catch (_) {
-        // Ignore.
-      }
-    } finally {
-      _running = false;
+      if (sameSession()) status.value = CloudSyncState.unavailable;
     }
   }
 

@@ -1,14 +1,14 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
+import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-import '../database/app_database.dart';
 import 'exam_result_service.dart';
+import 'school_pdf_branding.dart';
 
 class ExamAwardListPdfService {
   ExamAwardListPdfService._();
@@ -39,25 +39,6 @@ class ExamAwardListPdfService {
       PdfColor.fromInt(0xFFF5F6F8);
 
   // =====================================================
-  // LOGO
-  // =====================================================
-
-  Future<pw.MemoryImage?> _loadLogo() async {
-    try {
-      final ByteData data =
-          await rootBundle.load(
-        'assets/images/logo.png',
-      );
-
-      return pw.MemoryImage(
-        data.buffer.asUint8List(),
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // =====================================================
   // BUILD PDF
   // =====================================================
 
@@ -68,50 +49,12 @@ class ExamAwardListPdfService {
     String sectionName = '',
     required List<StudentTermResult> results,
   }) async {
-    final school =
-        await _getSchool();
-
-    final logo =
-        await _loadLogo();
-
-    final schoolName =
-        school?['school_name']
-                ?.toString()
-                .trim()
-                .isNotEmpty ==
-            true
-            ? school!['school_name']
-                .toString()
-                .trim()
-            : 'THE QUANTUM SCHOLARS SCHOOL';
-
-    final address =
-        school?['address']
-                ?.toString()
-                .trim()
-                .isNotEmpty ==
-            true
-            ? school!['address']
-                .toString()
-                .trim()
-            : 'Qalangi Totakan, District Malakand';
-
-    final phone =
-        school?['phone']
-                ?.toString()
-                .trim() ??
-            '';
-
-    final email =
-        school?['email']
-                ?.toString()
-                .trim()
-                .isNotEmpty ==
-            true
-            ? school!['email']
-                .toString()
-                .trim()
-            : 'qss.edu.pk@gmail.com';
+    final branding = await SchoolPdfBranding.load();
+    final logo = branding.logo;
+    final schoolName = branding.name;
+    final address = branding.profile.address;
+    final phone = branding.profile.phone;
+    final email = branding.profile.email;
 
     final document =
         pw.Document();
@@ -413,35 +356,6 @@ class ExamAwardListPdfService {
   }
 
   // =====================================================
-  // SCHOOL
-  // =====================================================
-
-  Future<Map<String, Object?>?>
-      _getSchool() async {
-    final db =
-        await AppDatabase.instance.database;
-
-    try {
-      final rows =
-          await db.query(
-        'schools',
-        where:
-            'deleted_at IS NULL',
-        limit:
-            1,
-      );
-
-      if (rows.isEmpty) {
-        return null;
-      }
-
-      return rows.first;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // =====================================================
   // OFFICIAL HEADER
   // =====================================================
 
@@ -529,7 +443,7 @@ class ExamAwardListPdfService {
                     ? pw.Center(
                         child:
                             pw.Text(
-                          'QSS',
+                          'SCHOOL',
                           style:
                               pw.TextStyle(
                             color:

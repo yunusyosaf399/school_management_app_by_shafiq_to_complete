@@ -192,7 +192,7 @@ class _CloudConnectionPageState
           ),
           content: const Text(
             'Sign out from the Supabase cloud account?\n\n'
-            'Your local school database will remain available offline.',
+            'Your local records will be preserved. Sign in again to access them.',
           ),
           actions: [
             TextButton(
@@ -558,7 +558,7 @@ class _CloudConnectionPageState
                     Text(
                       signedIn
                           ? 'The local school is linked to an authenticated Supabase account.'
-                          : 'Local data remains available offline.',
+                          : 'Local records are preserved on this device.',
                       style:
                           const TextStyle(
                         color:

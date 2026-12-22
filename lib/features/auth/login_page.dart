@@ -1,292 +1,227 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../database/app_database.dart';
-import '../dashboard/dashboard_page.dart';
+import '../../core/school_profile.dart';
+import '../../services/school_account_service.dart';
+import '../../widgets/school_profile_fields.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
-
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final usernameController = TextEditingController();
-  final passwordController = TextEditingController();
-
-  bool isLoading = false;
-  bool hidePassword = true;
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final confirmPassword = TextEditingController();
+  final form = GlobalKey<FormState>();
+  SchoolProfile details = SchoolProfile(
+    name: '',
+    registrationYear: SchoolProfile.defaultAcademicYear(),
+  );
+  bool registering = false;
+  bool busy = false;
+  bool hide = true;
+  String? message;
+  bool isError = false;
 
   @override
   void dispose() {
-    usernameController.dispose();
-    passwordController.dispose();
+    email.dispose();
+    password.dispose();
+    confirmPassword.dispose();
     super.dispose();
   }
 
-  Future<void> login() async {
-    final username = usernameController.text.trim();
-    final password = passwordController.text;
-
-    if (username.isEmpty || password.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Please enter username and password.',
-          ),
-        ),
-      );
-      return;
-    }
-
+  void changeMode() {
     setState(() {
-      isLoading = true;
+      registering = !registering;
+      message = null;
+      password.clear();
+      confirmPassword.clear();
     });
+  }
 
+  Future<void> submit() async {
+    if (busy || !form.currentState!.validate()) return;
+    form.currentState!.save();
+    setState(() {
+      busy = true;
+      message = null;
+      isError = false;
+    });
+    final auth = Supabase.instance.client.auth;
     try {
-      final result =
-          await AppDatabase.instance.authenticateUser(
-        username: username,
-        password: password,
-      );
-
-      if (!mounted) return;
-
-      switch (result.status) {
-        case AuthStatus.success:
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => const DashboardPage(),
-            ),
-          );
-          break;
-
-        case AuthStatus.invalidPassword:
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Incorrect password. '
-                '${result.attemptsRemaining} attempt(s) remaining.',
-              ),
-            ),
-          );
-          break;
-
-        case AuthStatus.userNotFound:
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'Invalid username or password.',
-              ),
-            ),
-          );
-          break;
-
-        case AuthStatus.locked:
-          final lockUntil = result.lockUntil;
-
-          String message =
-              'Account locked because of 3 incorrect password attempts.';
-
-          if (lockUntil != null) {
-            final remaining =
-                lockUntil.difference(DateTime.now());
-
-            var minutes = remaining.inMinutes;
-
-            if (minutes < 1) {
-              minutes = 1;
-            }
-
+      if (registering) {
+        final response = await auth.signUp(
+          email: email.text.trim(),
+          password: password.text,
+          data: {SchoolAccountService.draftKey: details.registrationFields},
+        );
+        if (response.session == null && mounted) {
+          setState(() {
+            registering = false;
+            password.clear();
+            confirmPassword.clear();
             message =
-                'Account locked after 3 incorrect attempts. '
-                'Please try again in about $minutes minute(s).';
-          }
-
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(message),
-              duration: const Duration(seconds: 6),
-            ),
-          );
-          break;
+                'Check your email to confirm the account, then sign in here. '
+                'If you already have an account, sign in with your existing password.';
+          });
+        }
+      } else {
+        await auth.signInWithPassword(
+          email: email.text.trim(),
+          password: password.text,
+        );
       }
-    } catch (e) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Login failed: $e'),
-        ),
-      );
-    } finally {
-      if (mounted) {
+    } on AuthException catch (e) {
+      if (mounted)
         setState(() {
-          isLoading = false;
+          message = e.message;
+          isError = true;
         });
-      }
+    } catch (_) {
+      if (mounted)
+        setState(() {
+          message = 'Could not reach the school account service. Check your connection and try again.';
+          isError = true;
+        });
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FB),
-      body: Center(
-        child: Container(
-          width: 430,
-          padding: const EdgeInsets.all(36),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x18000000),
-                blurRadius: 30,
-                offset: Offset(0, 10),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment:
-                CrossAxisAlignment.stretch,
-            children: [
-              const CircleAvatar(
-                radius: 34,
-                backgroundColor: Color(0xFFE8E7FF),
-                child: Icon(
-                  Icons.school_rounded,
-                  size: 40,
-                  color: Color(0xFF4F46E5),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              const Text(
-                'School Management System',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 7),
-
-              const Text(
-                'Sign in to continue',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 14,
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              TextField(
-                controller: usernameController,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Username',
-                  prefixIcon:
-                      Icon(Icons.person_outline),
-                  border: OutlineInputBorder(),
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              TextField(
-                controller: passwordController,
-                obscureText: hidePassword,
-                onSubmitted: (_) => login(),
-                decoration: InputDecoration(
-                  labelText: 'Password',
-                  prefixIcon:
-                      const Icon(Icons.lock_outline),
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    tooltip: hidePassword
-                        ? 'Show password'
-                        : 'Hide password',
-                    onPressed: () {
-                      setState(() {
-                        hidePassword = !hidePassword;
-                      });
-                    },
-                    icon: Icon(
-                      hidePassword
-                          ? Icons.visibility_outlined
-                          : Icons
-                              .visibility_off_outlined,
-                    ),
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Form(
+                  key: form,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Icon(Icons.school, size: 50),
+                      const SizedBox(height: 16),
+                      Text(
+                        registering
+                            ? 'Register your school'
+                            : 'School Management',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const SizedBox(height: 20),
+                      if (registering) ...[
+                        SchoolProfileFields(
+                          initial: details,
+                          includeYear: true,
+                          enabled: !busy,
+                          onSaved: (profile) => details = profile,
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'Administrator account',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 10),
+                      ],
+                      TextFormField(
+                        controller: email,
+                        enabled: !busy,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        decoration: InputDecoration(
+                          labelText: registering
+                              ? 'Administrator email'
+                              : 'Email',
+                        ),
+                        validator: (value) => (value ?? '').trim().isEmpty
+                            ? 'Enter your email.'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: password,
+                        enabled: !busy,
+                        obscureText: hide,
+                        onFieldSubmitted: registering ? null : (_) => submit(),
+                        decoration: InputDecoration(
+                          labelText: 'Password',
+                          suffixIcon: IconButton(
+                            onPressed: () => setState(() => hide = !hide),
+                            icon: Icon(
+                              hide ? Icons.visibility : Icons.visibility_off,
+                            ),
+                          ),
+                        ),
+                        validator: (value) {
+                          if ((value ?? '').isEmpty)
+                            return 'Enter your password.';
+                          if (registering && value!.length < 8)
+                            return 'Use at least eight characters.';
+                          return null;
+                        },
+                      ),
+                      if (registering) ...[
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: confirmPassword,
+                          enabled: !busy,
+                          obscureText: hide,
+                          decoration: const InputDecoration(
+                            labelText: 'Confirm password',
+                          ),
+                          onFieldSubmitted: (_) => submit(),
+                          validator: (value) => value != password.text
+                              ? 'Passwords must match.'
+                              : null,
+                        ),
+                      ],
+                      if (message != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            message!,
+                            style: TextStyle(
+                              color: isError
+                                  ? Theme.of(context).colorScheme.error
+                                  : null,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 20),
+                      FilledButton(
+                        onPressed: busy ? null : submit,
+                        child: Text(
+                          busy
+                              ? 'Please wait…'
+                              : registering
+                              ? 'Register school'
+                              : 'Sign in',
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: busy ? null : changeMode,
+                        child: Text(
+                          registering ? 'Back to sign in' : 'Register a school',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-
-              const SizedBox(height: 24),
-
-              SizedBox(
-                height: 52,
-                child: FilledButton(
-                  onPressed:
-                      isLoading ? null : login,
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child:
-                              CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
-                      : const Text(
-                          'Login',
-                          style:
-                              TextStyle(fontSize: 16),
-                        ),
-                ),
-              ),
-
-              const SizedBox(height: 18),
-
-              const Text(
-                'Maximum 3 incorrect password attempts',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 11,
-                ),
-              ),
-
-              const SizedBox(height: 5),
-
-              const Text(
-                'After 3 failed attempts, the account is locked for 1 hour.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 11,
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              const Text(
-                'Offline School Management System',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey,
-                  fontSize: 12,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

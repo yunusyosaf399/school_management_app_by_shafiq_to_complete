@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 import '../../services/attendance_service.dart';
@@ -15,6 +16,8 @@ class AttendanceHistoryPage extends StatefulWidget {
 
 class _AttendanceHistoryPageState
     extends State<AttendanceHistoryPage> {
+  final _workspace = AppDatabase.instance;
+  final _attendanceService = AttendanceService.instance;
   List<Map<String, Object?>> classes = [];
   List<Map<String, Object?>> sections = [];
   List<Map<String, Object?>> history = [];
@@ -64,7 +67,7 @@ class _AttendanceHistoryPageState
   Future<void> _loadInitialData() async {
     try {
       final loadedClasses =
-          await AppDatabase.instance
+          await _workspace
               .getClasses();
 
       if (!mounted) return;
@@ -110,7 +113,7 @@ class _AttendanceHistoryPageState
 
     try {
       final loadedSections =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -141,7 +144,7 @@ class _AttendanceHistoryPageState
 
     try {
       final rows =
-          await AttendanceService.instance
+          await _attendanceService
               .getAttendanceHistory(
         fromDate: fromDate,
         toDate: toDate,
@@ -438,6 +441,13 @@ class _AttendanceHistoryPageState
   Widget build(
     BuildContext context,
   ) {
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(), const SizedBox(height: 8),
+        if (loading) const Center(child: CircularProgressIndicator())
+        else ...[_buildFilters(), const SizedBox(height: 8), _buildSummary(), const SizedBox(height: 8), SizedBox(height: 520, child: _buildTable())],
+      ]);
+    }
     return Container(
       color: const Color(
         0xFFF5F7FB,
@@ -476,7 +486,7 @@ class _AttendanceHistoryPageState
         28,
         18,
       ),
-      child: Row(
+      child: AdaptiveRow(
         children: [
           const Expanded(
             child: Column(

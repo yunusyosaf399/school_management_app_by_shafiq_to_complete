@@ -4,10 +4,16 @@ import 'package:uuid/uuid.dart';
 import '../database/app_database.dart';
 
 class ExamMarksService {
-  ExamMarksService._();
+  ExamMarksService._(this._appDatabase);
 
-  static final ExamMarksService instance =
-      ExamMarksService._();
+  static final _instances = Expando<ExamMarksService>();
+
+  static ExamMarksService get instance {
+    final app = AppDatabase.instance;
+    return _instances[app] ??= ExamMarksService._(app);
+  }
+
+  final AppDatabase _appDatabase;
 
   static const Uuid _uuid = Uuid();
 
@@ -23,7 +29,7 @@ class ExamMarksService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     await _createExamMarksTable(
       db,
@@ -188,10 +194,10 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -223,7 +229,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.query(
       'class_sections',
@@ -251,7 +257,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.rawQuery(
       '''
@@ -310,7 +316,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final result =
         await db.rawQuery(
@@ -369,10 +375,10 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -453,7 +459,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final students =
         await getStudentsForClass(
@@ -582,7 +588,7 @@ class ExamMarksService {
     }
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -668,7 +674,7 @@ class ExamMarksService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final now =
         DateTime.now().toIso8601String();
@@ -859,7 +865,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final now =
         DateTime.now().toIso8601String();
@@ -908,7 +914,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final now =
         DateTime.now().toIso8601String();
@@ -960,7 +966,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final now =
         DateTime.now().toIso8601String();
@@ -1006,7 +1012,7 @@ class ExamMarksService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.query(
@@ -1129,7 +1135,7 @@ class ExamMarksService {
     );
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.query(
@@ -1274,7 +1280,7 @@ class ExamMarksService {
     int termId,
   ) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.query(
@@ -1305,7 +1311,7 @@ class ExamMarksService {
     int classId,
   ) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.query(
@@ -1341,7 +1347,7 @@ class ExamMarksService {
     int sectionId,
   ) async {
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final rows =
         await db.query(

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
+import '../reports/reports_page.dart';
+import '../settings/settings_page.dart';
 
 import '../../database/app_database.dart';
 import '../../services/auto_sync_service.dart';
@@ -11,6 +14,7 @@ import '../settings/cloud_connection_page.dart';
 import '../students/students_page.dart';
 import '../subjects/subjects_page.dart';
 import '../teachers/teachers_page.dart';
+import '../transport/transport_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({
@@ -24,6 +28,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState
     extends State<DashboardPage> {
+  final _workspace = AppDatabase.instance;
   int selectedIndex = 0;
 
   int totalStudents = 0;
@@ -107,19 +112,19 @@ class _DashboardPageState
 
     try {
       final students =
-          await AppDatabase.instance
+          await _workspace
               .getStudentCount();
 
       final teachers =
-          await AppDatabase.instance
+          await _workspace
               .getTeacherCount();
 
       final classes =
-          await AppDatabase.instance
+          await _workspace
               .getClassCount();
 
       final subjects =
-          await AppDatabase.instance
+          await _workspace
               .getSubjectCount();
 
       await AutoSyncService.instance
@@ -191,31 +196,19 @@ class _DashboardPageState
         return const FeesPage();
 
       case 7:
-        return const _ComingSoonPage(
-          title: 'Transport',
-          icon:
-              Icons.directions_bus_outlined,
-        );
+        return const TransportPage();
 
       case 8:
         return const ExamPage();
 
       case 9:
-        return const _ComingSoonPage(
-          title: 'Reports',
-          icon:
-              Icons.bar_chart_outlined,
-        );
+        return const ReportsPage();
 
       case 10:
         return const CloudConnectionPage();
 
       case 11:
-        return const _ComingSoonPage(
-          title: 'Settings',
-          icon:
-              Icons.settings_outlined,
-        );
+        return const SettingsPage();
 
       default:
         return buildDashboard();
@@ -235,16 +228,12 @@ class _DashboardPageState
           const Color(
         0xFFF5F7FB,
       ),
-      body: Row(
-        children: [
-          buildSidebar(),
-
-          Expanded(
-            child:
-                buildSelectedPage(),
-          ),
-        ],
-      ),
+      appBar: MediaQuery.sizeOf(context).width < 700 ? AppBar(title: Text(menuItems[selectedIndex].title)) : null,
+      drawer: MediaQuery.sizeOf(context).width < 700 ? Drawer(child: SafeArea(child: buildSidebar())) : null,
+      body: Row(children: [
+        if (MediaQuery.sizeOf(context).width >= 700) buildSidebar(),
+        Expanded(child: buildSelectedPage()),
+      ]),
     );
   }
 
@@ -367,9 +356,8 @@ class _DashboardPageState
                         10,
                       ),
                       onTap: () {
-                        selectMenu(
-                          index,
-                        );
+                        selectMenu(index);
+                        if (MediaQuery.sizeOf(context).width < 700) Navigator.of(context).pop();
                       },
                       child: Padding(
                         padding:
@@ -626,7 +614,7 @@ class _DashboardPageState
             // HEADER
             // =============================================
 
-            Row(
+            AdaptiveRow(breakpoint: 700,
               children: [
                 const Expanded(
                   child: Column(
@@ -1058,7 +1046,7 @@ class _DashboardPageState
                   ),
                 ),
               ),
-              child: Row(
+              child: AdaptiveRow(
                 children: [
                   CircleAvatar(
                     radius: 25,

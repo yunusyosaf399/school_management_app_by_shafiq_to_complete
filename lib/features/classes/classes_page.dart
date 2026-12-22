@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 import '../../services/class_student_pdf_service.dart';
@@ -14,6 +15,7 @@ class ClassesPage extends StatefulWidget {
 }
 
 class _ClassesPageState extends State<ClassesPage> {
+  final _workspace = AppDatabase.instance;
   final searchController =
       TextEditingController();
 
@@ -49,7 +51,7 @@ class _ClassesPageState extends State<ClassesPage> {
 
     try {
       final result =
-          await AppDatabase.instance
+          await _workspace
               .getClasses(
         search:
             searchController.text,
@@ -82,7 +84,7 @@ class _ClassesPageState extends State<ClassesPage> {
     int classId,
   ) async {
     final sections =
-        await AppDatabase.instance
+        await _workspace
             .getSectionsForClass(
       classId,
     );
@@ -123,7 +125,7 @@ class _ClassesPageState extends State<ClassesPage> {
     }
 
     try {
-      await AppDatabase.instance
+      await _workspace
           .addClass(
         className:
             result.className,
@@ -203,7 +205,7 @@ class _ClassesPageState extends State<ClassesPage> {
     }
 
     try {
-      await AppDatabase.instance
+      await _workspace
           .updateClass(
         classId:
             classId,
@@ -313,7 +315,7 @@ class _ClassesPageState extends State<ClassesPage> {
     }
 
     try {
-      await AppDatabase.instance
+      await _workspace
           .deleteClass(
         classId:
             classId,
@@ -359,7 +361,7 @@ class _ClassesPageState extends State<ClassesPage> {
 
     try {
       final sections =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -499,8 +501,7 @@ class _ClassesPageState extends State<ClassesPage> {
               28,
               18,
             ),
-            child:
-                Row(
+            child: AdaptiveRow(
               children: [
                 const Expanded(
                   child:
@@ -802,6 +803,7 @@ class _ClassCard
 
 class _ClassCardState
     extends State<_ClassCard> {
+  final _workspace = AppDatabase.instance;
   List<String> sections = [];
 
   bool loadingSections = true;
@@ -819,7 +821,7 @@ class _ClassCardState
             as int;
 
     final result =
-        await AppDatabase.instance
+        await _workspace
             .getSectionsForClass(
       classId,
     );
@@ -874,8 +876,7 @@ class _ClassCardState
           14,
         ),
       ),
-      child:
-          Row(
+      child: AdaptiveRow(breakpoint: 760,
         children: [
           const CircleAvatar(
             radius:

@@ -4,10 +4,16 @@ import 'package:uuid/uuid.dart';
 import '../database/app_database.dart';
 
 class ExamScheduleService {
-  ExamScheduleService._();
+  ExamScheduleService._(this._appDatabase);
 
-  static final ExamScheduleService instance =
-      ExamScheduleService._();
+  static final _instances = Expando<ExamScheduleService>();
+
+  static ExamScheduleService get instance {
+    final app = AppDatabase.instance;
+    return _instances[app] ??= ExamScheduleService._(app);
+  }
+
+  final AppDatabase _appDatabase;
 
   static const Uuid _uuid = Uuid();
 
@@ -23,7 +29,7 @@ class ExamScheduleService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     await _createExamScheduleTable(
       db,
@@ -154,10 +160,10 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -189,7 +195,7 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.query(
       'class_sections',
@@ -216,7 +222,7 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     return db.rawQuery(
       '''
@@ -268,7 +274,7 @@ class ExamScheduleService {
     await initialize();
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -317,7 +323,7 @@ class ExamScheduleService {
     }
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final now =
         DateTime.now().toIso8601String();
@@ -511,10 +517,10 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final schoolId =
-        await AppDatabase.instance
+        await _appDatabase
             .getSchoolId();
 
     if (schoolId == null) {
@@ -614,7 +620,7 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final result =
         await db.rawQuery(
@@ -672,7 +678,7 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final now =
         DateTime.now().toIso8601String();
@@ -704,7 +710,7 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     await db.update(
       'exam_schedules',
@@ -734,7 +740,7 @@ class ExamScheduleService {
     await initialize();
 
     final db =
-        await AppDatabase.instance.database;
+        await _appDatabase.database;
 
     final result =
         await db.rawQuery(

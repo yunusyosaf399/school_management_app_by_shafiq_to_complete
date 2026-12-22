@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
+import '../../widgets/adaptive_row.dart';
 
 import '../../database/app_database.dart';
 import '../../services/fee_receipt_pdf_service.dart';
 import '../../services/fee_service.dart';
+import '../../services/fee_slip_pdf.dart';
+import '../../services/fee_slip_service.dart';
 
 class FeesPage extends StatefulWidget {
   const FeesPage({
@@ -14,6 +18,8 @@ class FeesPage extends StatefulWidget {
 }
 
 class _FeesPageState extends State<FeesPage> {
+  final _workspace = AppDatabase.instance;
+  final _feeService = FeeService.instance;
   final TextEditingController searchController =
       TextEditingController();
 
@@ -40,6 +46,7 @@ class _FeesPageState extends State<FeesPage> {
   bool loading = true;
   bool loadingRecords = false;
   bool generatingFees = false;
+  bool preparingSlip = false;
 
   @override
   void initState() {
@@ -62,10 +69,10 @@ class _FeesPageState extends State<FeesPage> {
 
   Future<void> _loadClasses() async {
     try {
-      await FeeService.instance.initialize();
+      await _feeService.initialize();
 
       final result =
-          await AppDatabase.instance.getClasses();
+          await _workspace.getClasses();
 
       if (!mounted) return;
 
@@ -116,7 +123,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final result =
-          await AppDatabase.instance
+          await _workspace
               .getSectionsForClass(
         classId,
       );
@@ -158,13 +165,13 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final structure =
-          await FeeService.instance
+          await _feeService
               .getClassFeeStructure(
         classId,
       );
 
       final records =
-          await FeeService.instance
+          await _feeService
               .getMonthlyFeeRecords(
         classId: classId,
         sectionId:
@@ -177,7 +184,7 @@ class _FeesPageState extends State<FeesPage> {
       );
 
       final summary =
-          await FeeService.instance
+          await _feeService
               .getMonthlySummary(
         classId: classId,
         sectionId:
@@ -356,7 +363,7 @@ class _FeesPageState extends State<FeesPage> {
     }
 
     try {
-      await FeeService.instance
+      await _feeService
           .saveClassFeeStructure(
         classId: classId,
         monthlyFee:
@@ -479,7 +486,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final created =
-          await FeeService.instance
+          await _feeService
               .generateMonthlyFees(
         classId: classId,
         sectionId:
@@ -574,7 +581,7 @@ class _FeesPageState extends State<FeesPage> {
     }
 
     try {
-      await FeeService.instance
+      await _feeService
           .updateFeeCharge(
         chargeId: chargeId,
         discountPercentage:
@@ -656,7 +663,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final payment =
-          await FeeService.instance
+          await _feeService
               .recordPayment(
         chargeId:
             chargeId,
@@ -711,6 +718,78 @@ class _FeesPageState extends State<FeesPage> {
   // =====================================================
   // DOWNLOAD RECEIPT PDF
   // =====================================================
+
+  Future<void> _openMonthlyFeeSlip() async {
+    final through = DateTime(selectedYear, selectedMonth);
+    setState(() => preparingSlip = true);
+    try {
+      final students = await _workspace.getStudents();
+      if (!mounted) return;
+      if (students.isEmpty) {
+        _showMessage('Add a student before creating a fee slip.');
+        return;
+      }
+      var search = '';
+      final studentId = await showDialog<int>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, update) {
+            final matching = students.where((student) {
+              final searchable = [_studentName(student), student['admission_no'],
+                student['class_name'], student['section']].join(' ').toLowerCase();
+              return searchable.contains(search);
+            }).toList();
+            return AlertDialog(
+              title: const Text('Monthly fee slip'),
+              content: SizedBox(width: 420, height: 340, child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Billed through ${FeeSlipPdf.monthLabel(through)}'),
+                  const SizedBox(height: 8),
+                  TextField(
+                    onChanged: (value) => update(() => search = value.trim().toLowerCase()),
+                    decoration: const InputDecoration(
+                      labelText: 'Search name or admission number',
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(child: matching.isEmpty
+                    ? const Center(child: Text('No matching students.'))
+                    : ListView.builder(
+                      itemCount: matching.length,
+                      itemBuilder: (context, index) {
+                        final student = matching[index];
+                        return ListTile(
+                          title: Text(_studentName(student)),
+                          subtitle: Text("${student['admission_no']} | ${student['class_name']}"),
+                          onTap: () => Navigator.pop(context, student['id'] as int),
+                        );
+                      },
+                    )),
+                ],
+              )),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+              ],
+            );
+          },
+        ),
+      );
+      if (!mounted || studentId == null) return;
+      final slip = await FeeSlipService(_workspace).load(studentId: studentId, through: through);
+      final pdf = await FeeSlipPdf.build(slip);
+      if (!mounted) return;
+      await Printing.layoutPdf(
+        name: 'Monthly fee slip - ${slip.student['admission_no']} - ${FeeSlipPdf.monthLabel(through)}',
+        onLayout: (_) => pdf,
+      );
+    } catch (e) {
+      if (mounted) _showMessage('Could not generate the fee slip: $e');
+    } finally {
+      if (mounted) setState(() => preparingSlip = false);
+    }
+  }
 
   Future<void> _downloadReceipt(
     int paymentId,
@@ -926,7 +1005,7 @@ class _FeesPageState extends State<FeesPage> {
 
     try {
       final payments =
-          await FeeService.instance
+          await _feeService
               .getPaymentHistory(
         chargeId,
       );
@@ -1089,6 +1168,32 @@ class _FeesPageState extends State<FeesPage> {
   Widget build(
     BuildContext context,
   ) {
+    if (MediaQuery.sizeOf(context).width < 900) {
+      return ListView(padding: const EdgeInsets.all(12), children: [
+        _buildHeader(),
+        const SizedBox(height: 12),
+        if (loading) const Center(child: CircularProgressIndicator())
+        else if (classes.isEmpty) _buildNoClasses()
+        else ...[
+          _buildFilters(), const SizedBox(height: 12), _buildSummary(),
+          const SizedBox(height: 12),
+          Text('${_monthName(selectedMonth)} $selectedYear Fee Records', style: const TextStyle(fontSize: 18,fontWeight: FontWeight.bold)),
+          if (loadingRecords) const Center(child: CircularProgressIndicator())
+          else if (feeRecords.isEmpty) _buildNoFeeRecords()
+          else for (final record in feeRecords) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_studentName(record), style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Status: ${record['fee_status'] ?? 'Unpaid'}'),
+            Text('Due: ${_formatAmount(_toDouble(record['total_fee']))} • Paid: ${_formatAmount(_toDouble(record['amount_paid']))}'),
+            Text('Outstanding: ${_formatAmount(_toDouble(record['balance']))}'),
+            Wrap(spacing: 4, children: [
+              TextButton(onPressed: () => _editCharge(record), child: const Text('Edit charges')),
+              FilledButton(onPressed: _toDouble(record['balance']) > 0.005 ? () => _recordPayment(record) : null, child: const Text('Receive')),
+              TextButton(onPressed: () => _showPaymentHistory(record), child: const Text('History')),
+            ]),
+          ]))),
+        ],
+      ]);
+    }
     return Container(
       color: const Color(
         0xFFF5F7FB,
@@ -1125,7 +1230,7 @@ class _FeesPageState extends State<FeesPage> {
         28,
         18,
       ),
-      child: Row(
+      child: AdaptiveRow(breakpoint: 950,
         children: [
           const Expanded(
             child: Column(
@@ -1155,6 +1260,12 @@ class _FeesPageState extends State<FeesPage> {
             ),
           ),
           OutlinedButton.icon(
+            onPressed: loading || preparingSlip ? null : _openMonthlyFeeSlip,
+            icon: const Icon(Icons.print_outlined),
+            label: Text(preparingSlip ? 'Preparing slip...' : 'Monthly Fee Slip'),
+          ),
+          const SizedBox(width: 10),
+          OutlinedButton.icon(
             onPressed:
                 selectedClassId == null
                     ? null
@@ -1171,9 +1282,7 @@ class _FeesPageState extends State<FeesPage> {
           ),
           FilledButton.icon(
             onPressed:
-                generatingFees
-                    ? null
-                    : _generateMonthlyFees,
+                generatingFees || selectedClassId == null ? null : _generateMonthlyFees,
             icon: generatingFees
                 ? const SizedBox(
                     width: 17,
@@ -1265,9 +1374,10 @@ class _FeesPageState extends State<FeesPage> {
         children: [
           // CLASS
           SizedBox(
-            width: 210,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-class-$selectedClassId',
               ),
@@ -1302,9 +1412,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // SECTION
           SizedBox(
-            width: 190,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-section-'
                 '$selectedClassId-'
@@ -1352,9 +1463,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // MONTH
           SizedBox(
-            width: 170,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-month-$selectedMonth',
               ),
@@ -1393,9 +1505,10 @@ class _FeesPageState extends State<FeesPage> {
 
           // YEAR
           SizedBox(
-            width: 140,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 160,
             child:
                 DropdownButtonFormField<int>(
+              isExpanded: true,
               key: ValueKey(
                 'fee-year-$selectedYear',
               ),
@@ -1423,7 +1536,7 @@ class _FeesPageState extends State<FeesPage> {
 
           // SEARCH
           SizedBox(
-            width: 250,
+            width: MediaQuery.sizeOf(context).width < 700 ? double.infinity : 260,
             child: TextField(
               controller:
                   searchController,
@@ -3593,6 +3706,7 @@ class _PaymentDialogState
                     child:
                         DropdownButtonFormField<
                             String>(
+              isExpanded: true,
                       initialValue:
                           paymentMethod,
                       decoration:
