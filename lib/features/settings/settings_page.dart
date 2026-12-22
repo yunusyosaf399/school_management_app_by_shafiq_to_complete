@@ -20,6 +20,7 @@ class _SettingsPageState extends State<SettingsPage> {
   List<Map<String,Object?>> years = [];
   bool busy = true;
   String? error;
+  String? approvedDemoSchoolId;
 
   @override
   void initState() {super.initState();load();}
@@ -32,7 +33,12 @@ class _SettingsPageState extends State<SettingsPage> {
       if (s==null) throw StateError('School not configured.');
       final db=await app.database;
       final y=await db.query('academic_years',where:'school_id=?',whereArgs:[s['id']],orderBy:'academic_year DESC');
-      if(mounted)setState((){school=s;years=y;});
+      final approval = await demoApproval(s);
+      if (mounted) setState(() {
+        school = s;
+        years = y;
+        approvedDemoSchoolId = approval;
+      });
     } catch(e){if(mounted)setState(()=>error=e.toString());}
     finally{if(mounted)setState(()=>busy=false);}
   }
@@ -94,13 +100,32 @@ class _SettingsPageState extends State<SettingsPage> {
     await selectYear(null,newYear:year);
   }
 
+  Future<String?> demoApproval(Map<String, Object?> school) async {
+    if (DemoDataService.canInstall(school)) return null;
+    final auth = Supabase.instance.client.auth;
+    final userId = auth.currentSession?.user.id;
+    if (userId == null) return null;
+    try {
+      final user = (await auth.getUser().timeout(const Duration(seconds: 6))).user;
+      if (user == null || user.id != userId || auth.currentSession?.user.id != userId) {
+        return null;
+      }
+      final approval = user.appMetadata[DemoDataService.approvalMetadataKey];
+      return approval is String ? approval : null;
+    } on Exception {
+      return null;
+    }
+  }
+
   Future<void> demo() async {
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Install six months of sample data?'),
       content:const Text('Only an empty test/demo school is eligible. This adds fictional students, teachers, classes, subjects, tuition, transport and attendance on this device. Do not use these records for real payments.'),
       actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Install demo data'))]));
     if(ok!=true||!mounted)return;
-    await run(()async{
-      await app.inScope(DemoDataService.seed);
+    await run(() async {
+      final approval = await demoApproval(school!);
+      if (!mounted) return;
+      await app.inScope(() => DemoDataService.seed(approvedSchoolId: approval));
       message('Six months of synthetic sample data installed.');
     });
   }
@@ -138,9 +163,9 @@ class _SettingsPageState extends State<SettingsPage> {
       ]))),
       Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         const Text('Demo data',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
-        const Text('For a separate empty test school only. Name it Test School or Demo School first. The sample ledger is local; it is not automatically uploaded to Supabase.'),
+        const Text('Available for empty demo schools and approved test accounts. Sample records are stored on this device.'),
         const SizedBox(height:8),
-        FilledButton.tonalIcon(onPressed:busy||!DemoDataService.isDemoSchool(school!['school_name'].toString())?null:demo,icon:const Icon(Icons.science_outlined),label:const Text('Install six-month demo')),
+        FilledButton.tonalIcon(onPressed:busy || !DemoDataService.canInstall(school!, approvedSchoolId: approvedDemoSchoolId) ? null : demo,icon:const Icon(Icons.science_outlined),label:const Text('Install six-month demo')),
       ]))),
     ],
     Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[

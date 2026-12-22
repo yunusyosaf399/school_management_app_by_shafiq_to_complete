@@ -9,14 +9,22 @@ import 'transport_fee_service.dart';
 
 /// Explicitly opt-in, local-only sample data. No records are queued for upload.
 class DemoDataService {
+  static const approvalMetadataKey = 'demo_school_id';
+
   static bool isDemoSchool(String name) =>
       RegExp(r'(^|\s)(demo|test|sample|training)(\s|$)', caseSensitive: false).hasMatch(name.trim());
 
-  static Future<void> seed() async {
+  static bool canInstall(Map<String, Object?> school, {String? approvedSchoolId}) {
+    final schoolId = school['sync_id'];
+    return isDemoSchool(school['school_name'].toString()) ||
+        (approvedSchoolId != null && approvedSchoolId.isNotEmpty && schoolId == approvedSchoolId);
+  }
+
+  static Future<void> seed({String? approvedSchoolId}) async {
     final app = AppDatabase.instance;
     final school = await app.getSchoolForSync();
-    if (school == null || !isDemoSchool(school['school_name'].toString())) {
-      throw StateError('Only a school named Demo, Test, Sample or Training can receive sample data.');
+    if (school == null || !canInstall(school, approvedSchoolId: approvedSchoolId)) {
+      throw StateError('Demo data is available for demo schools and approved test accounts.');
     }
     final schoolId = school['id'] as int;
     final db = await app.database;

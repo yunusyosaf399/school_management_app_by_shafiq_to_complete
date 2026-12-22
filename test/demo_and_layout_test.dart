@@ -21,25 +21,39 @@ class _TestPaths extends PathProviderPlatform {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory directory;
+  const approvedSchoolId = 'dc802520-a9e2-428f-941a-09812675ba82';
   setUpAll(() async {
     directory=await Directory.systemTemp.createTemp('school_demo_test_');
     PathProviderPlatform.instance=_TestPaths(directory.path);
-    await AppDatabase.instance.createInitialSchool(schoolName:'Demo School',academicYear:'2026-2027',
+    await AppDatabase.instance.createInitialSchool(existingSchoolSyncId: approvedSchoolId,
+      schoolName:'Example Academy',academicYear:'2026-2027',
       address:'',phone:'',email:'',adminName:'Test',username:'demo',password:'test-only');
     final db = await AppDatabase.instance.database;
     final schoolId = await AppDatabase.instance.getSchoolId();
+    await expectLater(DemoDataService.seed(), throwsStateError);
+    await expectLater(
+      DemoDataService.seed(approvedSchoolId: '439d67e2-85d8-4bd5-97c3-553b877db55f'),
+      throwsStateError,
+    );
     final stamp = DateTime.now().toIso8601String();
     final oldId = await db.insert('school_classes', {
       'sync_id':'test-deleted-class', 'school_id':schoolId, 'class_name':'Grade 3',
       'created_at':stamp, 'updated_at':stamp, 'sync_status':'synced',
     });
-    await expectLater(DemoDataService.seed(), throwsStateError);
+    await expectLater(
+      DemoDataService.seed(approvedSchoolId: approvedSchoolId),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', contains('existing record'))),
+    );
     await db.update('school_classes', {'deleted_at':stamp}, where:'id=?', whereArgs:[oldId]);
-    await DemoDataService.seed();
+    await DemoDataService.seed(approvedSchoolId: approvedSchoolId);
   });
   tearDownAll(() async {
     await (await AppDatabase.instance.database).close();
     await directory.delete(recursive:true);
+  });
+
+  test('a named demo school can still install sample data', () {
+    expect(DemoDataService.canInstall({'school_name': 'Sample Academy'}), isTrue);
   });
 
   test('demo data is scoped, internally linked and idempotence guarded', () async {
@@ -60,7 +74,10 @@ void main() {
     expect((await db.rawQuery('SELECT COUNT(DISTINCT fee_month) AS n FROM transport_charges')).single['n'],6);
     expect((await db.rawQuery('SELECT COUNT(*) AS n FROM transport_charges c WHERE (SELECT COALESCE(SUM(amount_paisa),0) FROM transport_payments p WHERE p.charge_id=c.id) > c.amount_paisa')).single['n'],0);
     expect(await count('sync_queue'),1); // only initial school setup, no fictional rows queued
-    await expectLater(DemoDataService.seed(),throwsStateError);
+    await expectLater(
+      DemoDataService.seed(approvedSchoolId: approvedSchoolId),
+      throwsA(isA<StateError>().having((e) => e.message, 'message', contains('already installed'))),
+    );
     expect(await count('students'),30);
   });
 
